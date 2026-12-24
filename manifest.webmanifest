@@ -1,0 +1,33 @@
+{
+ "name": "Cheststorm",
+ "short_name": "Cheststorm",
+ "description": "Horde-Survival mit Gacha in Pixel-Grafik: Wellen überleben, Götter besiegen, Figuren sammeln.",
+ "lang": "de",
+ "id": "./",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#0d161a",
+ "theme_color": "#0d161a",
+ "categories": [
+  "games"
+ ],
+ "icons": [
+  {
+   "src": "icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  },
+  {
+   "src": "icon-maske-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}
