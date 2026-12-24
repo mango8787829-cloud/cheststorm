@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="description" content="Cheststorm: Überlebe die Horde in sechs Welten, besiege Götter, öffne Truhen und stell aus über 100 Figuren dein 5er-Team zusammen. Läuft im Browser, ohne Anmeldung und ohne echtes Geld.">
 <title>Cheststorm</title>
-<meta name="description" content="Cheststorm ist ein Horde-Survival mit Gacha in Pixel-Grafik. Überlebe Wellen in sechs Welten, besiege Götter, verdien Münzen, zieh über 100 Figuren und stell dein 5er-Team zusammen. Kein echtes Geld.">
+<meta name="description" content="Cheststorm: survive the horde in six worlds, beat gods, open chests and build your team of five from over 100 characters. Runs in the browser, no sign-in, no real money.">
 <meta name="theme-color" content="#0d161a">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -16,7 +16,7 @@ if (window === top && location.protocol === 'https:' || location.hostname === 'l
   for (const [rel, href] of [['manifest', 'manifest.webmanifest'], ['icon', 'icon-192.png'], ['apple-touch-icon', 'icon-180.png']]) { const l = document.createElement('link'); l.rel = rel; l.href = href; document.head.append(l); }
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {});
   /* Beim Start lädt immer die neuste Fassung. Startete die App aus dem Speicher oder bleibt sie lange offen, meldet ein Knopf das Update. Neu geladen wird nur auf Tipp und nie in einer Runde */
-  const BUILD = '3ceaad48f59e'; let zuletzt = Date.now();
+  const BUILD = 'ec48cb1f6c4f'; let zuletzt = Date.now();
   const runde = () => { try { return !!lauf; } catch (e) { return false; } };
   /* Ein offenes Startbild sperrt alles darunter: solange es da ist, steht der Knopf dort unter «Spielen», sonst zuoberst auf der Seite. Der Vorspann liegt über beidem und verschwindet von selbst */
   const setzen = () => { const k = document.getElementById('appNeu'), t = document.getElementById('titel'), wo = t && t.open ? t.querySelector('.titelfuss') || t : document.body; if (k && k.parentNode !== wo) wo.prepend(k); };
@@ -953,7 +953,7 @@ html[data-gui] #v-spielen #start { position: static; flex: 1 1 0; width: auto; m
    Wunsch 23.12.2026: Deutsch oder English, wählbar unter Account, Einstellungen. Gilt für beide Modi, darum getrennt vom Spielstand.
    'deutscher Text' gibt den Text in der gewählten Sprache. Die Aufrufe und EN_TEXTE setzt werkstatt/englisch/sprache.js beim Bauen ein. */
 const SPRACH_MERK = 'truhen-bonk-sprache';
-const SPRACHE = (() => { try { return localStorage.getItem(SPRACH_MERK) === 'en' ? 'en' : 'de'; } catch (e) { return 'de'; } })(), ENGLISCH = SPRACHE === 'en', DATUM_ORT = ENGLISCH ? 'en-GB' : 'de-CH';
+const SPRACHE = (() => { try { return localStorage.getItem(SPRACH_MERK) === 'de' ? 'de' : 'en'; } catch (e) { return 'en'; } })(), ENGLISCH = SPRACHE === 'en', DATUM_ORT = ENGLISCH ? 'en-GB' : 'de-CH';
 /* ---------- Oberfläche ----------
    Vier Aussehen, gemerkt für beide Modi: html[data-gui]. Alles Weitere steht im CSS unter «Oberflächen (5.18)». */
 const GUI_MERK = 'truhen-bonk-gui', GUIS = ['v0', 'v1', 'v2', 'v3'];
@@ -54382,5 +54382,6 @@ function taktRundeZu(L, geld) {
 }
 function taktFehler(e, L, geld) { taktMelden(e); taktReihe++; if (L && (!lauf || L.fertig || taktReihe >= 30)) try { taktRundeZu(L, geld); } catch (f) { taktMelden(f); } }
 </script>
+<script>try { document.documentElement.lang = ENGLISCH ? 'en' : 'de'; } catch (e) {}</script>
 </body>
 </html>

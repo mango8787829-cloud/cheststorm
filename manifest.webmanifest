@@ -1,8 +1,8 @@
 {
  "name": "Cheststorm",
  "short_name": "Cheststorm",
- "description": "Horde-Survival mit Gacha in Pixel-Grafik: Wellen überleben, Götter besiegen, Figuren sammeln.",
- "lang": "de",
+ "description": "Pixel-art horde survival with gacha: survive the waves, beat the gods, collect the characters.",
+ "lang": "en",
  "id": "./",
  "start_url": "./",
  "scope": "./",
