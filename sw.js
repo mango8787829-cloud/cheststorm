@@ -1,5 +1,5 @@
 // Start immer sofort aus dem Speicher. Jede Fassung hat ihr eigenes sw.js (Kennung hier unten): Der Browser merkt das beim Öffnen und lädt die neue Fassung im Hintergrund
-const BUILD = 'ee9312c2bc41';
+const BUILD = 'ea5c9ff84ef5';
 const LAGER = 'truhen-bonk';   // heisst absichtlich weiter wie früher: so ersetzt das Update die alte Fassung, statt daneben zu liegen
 const DATEIEN = ['manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maske-512.png', 'icon-180.png'];
 // Erst wenn alles da ist und die Seite wirklich zu dieser Kennung gehört, wird der Speicher ersetzt. Sonst bleibt die alte Fassung, und der Browser versucht es später nochmals
