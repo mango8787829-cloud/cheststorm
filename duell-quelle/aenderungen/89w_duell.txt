@@ -1,0 +1,26 @@
+Das Duell: Kopfzeile, Balken, kurze Schilder, und die Runde wird nie zum Fortsetzen gemerkt. Greift NACH 89u_abstieg. Alles andere: zusatz/98_duell*.js
+<<<<
+const rushKopf = (L, wort) => abAn(L) ?
+====
+const rushKopf = (L, wort) => duAn(L) ? duKopf(L) : abAn(L) ?
+>>>>
+<<<<
+rushKurz = (L, wort) => abAn(L) ?
+====
+rushKurz = (L, wort) => duAn(L) ? duKopf(L) : abAn(L) ?
+>>>>
+<<<<
+    const v = abAn(L) ? abFort(L) : L.W ?
+====
+    const v = duAn(L) ? duFort(L) : abAn(L) ? abFort(L) : L.W ?
+>>>>
+<<<<
+const echt = L => !!L && L === lauf && !L.kurz && !!L.welt, weg
+====
+const echt = L => !!L && L === lauf && !L.kurz && !!L.welt && !L.welt.duell, weg
+>>>>
+<<<<
+wz = rushKopf(L, TX('Welle ')) + ' · '
+====
+wz = duAn(L) ? duKopf(L) : rushKopf(L, TX('Welle ')) + ' · '
+>>>>
