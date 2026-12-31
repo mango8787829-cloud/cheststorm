@@ -1,0 +1,18 @@
+// Ultra-Proberunden (zusatz/58_ultra.js): jede echte Runde kostet genau eine, egal auf welchem Weg; nach der letzten ist die Ultra-Form überall weg, auch in Auswahl und Vorschau; der Konto-Abgleich bringt verbrauchte nicht zurück. --breite 375
+const {lauf,arg}=require('./_lib'),breite=+arg('breite',375),sprache=arg('sprache','de'),M={welle:99,geschafft:true},V='truhen-bonk-voll-v1';
+const stand={echt:true,ton:false,muenzen:500,geoeffnet:50,modus:{geschenk:true},leben:{runden:5},figur:'magier',ultraSchau:{v:1},sammlung:{magier:1,ritter:1,titan_schwert:1,lampe_bogen:1},pass:{letzter:99999,gezeigt:99999,feld:1,tickets:0,gold:0},arena:{figur:'ritter',welt:'mine',team:['magier','titan_schwert'],welten:{mine:M,wok:M,moor:M,vulkan:M,reaktor:M,zeit:M}},ultraProbe:{ritter:7,titan_schwert:2}};
+lauf({team:true,breite,hoehe:breite<700?667:800,sprache:sprache==='en'?'en':'',ls:{[V]:JSON.stringify(stand),'truhen-bonk-sprache':sprache}},async t=>{const{js,p,wart,bis,pruef}=t;let fig='ritter';
+const rest=()=>js(([V,f])=>[S.ultraProbe[f],JSON.parse(localStorage.getItem(V)).ultraProbe[f]],[V,fig]),ultra=()=>js(()=>!!(lauf&&(lauf.F.ultra||lauf.ultraA)));
+const start=async()=>{await bis(()=>!lauf&&!$('start').hidden&&performance.now()-arenaSchluss>1600,9000);await js(()=>$('start').click());await bis(()=>lauf&&lauf.t>.1,5000)},raus=async()=>{await js(()=>{arenaAussteigen(lauf)});await bis(()=>!lauf,9000)};
+const runde=async(was,n)=>{await start();pruef(was+': Ultra-Form, genau eine verbraucht und gesichert',[await ultra(),await rest()],[true,[n,n]])};
+await runde('normale Welt',6);await raus();await runde('Nochmals spielen',5);await js(()=>{lauf.ende='tot';lauf.endeT=1});await bis(()=>!lauf,9000);
+await js(()=>$('arenaRush').click());await runde('Boss-Rush',4);await raus();await js(()=>$('arenaKarteGross').click());await runde('Grosse Karte',3);await raus();
+await js(()=>{S.arena.welt='mine';$('arenaAuto').click()});await runde('Auto-Play',2);await raus();await js(()=>$('arenaAuto').click());
+await runde('vor dem Neuladen',1);await p.reload();await t.bereit();await js(()=>zeige('spielen'));pruef('Neuladen mitten in der Runde: bleibt verbraucht',await rest(),[1,1]);
+const weg=async()=>{pruef(fig+': nach der letzten Runde ist die Form weg',await js(f=>[ultraProbeAktiv,ultraAn(f)],fig),[null,false]);pruef(fig+': auch die Vorschau zeigt sie nicht mehr',await bis(f=>auswahlDemo.L&&auswahlDemo.L.id===f&&!auswahlDemo.L.F.ultra&&!auswahlDemo.L.ultraA,5000,fig));await start();pruef(fig+': nächste Runde normal, nichts unter 0',[await ultra(),await rest()],[false,[0,0]]);await raus()};
+await runde('letzte',0);await raus();await weg();
+fig='titan_schwert';await js(()=>{S.arena.figur='titan_schwert';arenaZeigen()});await runde('Schwert',1);await raus();await runde('Schwert, letzte',0);await raus();await weg();
+pruef('Abgleich: hier verbraucht, dort noch voll',await js(()=>{const n=ultraProbeAbgleich({ultraVerb:{ritter:2,drache:1}},{geoeffnet:9,ultraProbe:{ritter:2,drache:3,orangor:2},ultraVerb:{drache:1}});return[n.geoeffnet,n.ultraProbe,n.ultraVerb]}),[9,{ritter:0,drache:3,orangor:2},{drache:1,ritter:2}]);
+pruef('Abgleich: dort gleich viel oder mehr verbraucht: unberührt',await js(()=>ultraProbeAbgleich({ultraVerb:{ritter:1}},{ultraProbe:{ritter:1},ultraVerb:{ritter:2}})),null);
+await js(()=>{figLevelSetzen('titan_schwert',20);S.ultraProbe={...S.ultraProbe,titan_schwert:1}});await start();pruef('Level 20: Ultra ohne Proberunde',[await ultra(),await js(()=>S.ultraProbe.titan_schwert)],[true,1]);await raus();pruef('Level 20: bleibt Ultra',await js(()=>ultraAn('titan_schwert')));
+});

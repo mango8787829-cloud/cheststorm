@@ -1,9 +1,9 @@
 /* ===== Das Duell: online zu zweit =====
-   Zehn Minuten rüsten sich beide in ihrer Halle: Türen führen in Räume mit Wellen, zu Eliten (Ausrüstung) und zum Wächter. Was man besiegt, ist gefangen. Münzen machen einen selbst stärker oder kaufen Gegner.
+   Zehn Minuten rüsten sich beide in ihrer Halle: Türen führen in Räume mit Wellen, zu Eliten (Ausrüstung) und zum Wächter. Jeder besiegte Gegner kommt in den eigenen Vorrat (Z.beute) und kann genau so oft in die drei Wellen. Münzen machen nur einen selbst stärker.
    Danach stellt jeder drei Wellen für den anderen zusammen, und beide kämpfen gleichzeitig. Wer alle drei schafft (bei beiden: der Schnellere), gewinnt; sonst, wer weiter kam.
-   Faire Bedingungen: Figuren-Level, Werkstatt, Team und Begleiter zählen hier nicht.
+   Faire Bedingungen: Jede Figur spielt auf Level 20, alle bekommen +30 % XP (DU.xp). Die Ultra-Form gilt, wenn man sie wirklich freigeschaltet hat. Werkstatt, Team, Sterne und Begleiter zählen nicht.
    Die Uhr ist die echte Uhr: Kartenwahl und Pause halten sie nicht an. Leitung: 98_duell_netz.js. Eigener Speicher: truhen-bonk-duell */
-const DU = { v: 1, zeit: 600, bau: 90, kampf: 240, voll: 60, raumMal: .62, geld: 5, bauGeld: [120, 12], bossGeld: 110, tod: .2, stark: [6, 9, 12], boss: 30, tuer: .55, frei: 14, link: 'duell' };
+const DU = { v: 2, xp: 1.3, zeit: 600, bau: 90, kampf: 240, voll: 60, raumMal: .62, geld: 5, bossGeld: 110, tod: .2, stark: [6, 9, 12], boss: 30, tuer: .55, frei: 14, link: 'duell' };
 const du = { ich: null, er: null, bot: false, nr: 0, bereit: false, L: null, fin: null, auf: 0, fig: null, neuerCode: false, gezaehlt: 0, start: false };
 const DU_MERK = 'truhen-bonk-duell';
 const duName = s => typeof s === 'string' ? s.replace(/[^\p{L}\p{N} ._-]/gu, '').trim().slice(0, 12) : '';
@@ -21,25 +21,28 @@ const duMin = s => { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + 
 /* ---------- Türen und Ware ---------- */
 const duArten = i => { const W = ARENA_WELTEN[i % ARENA_WELTEN.length], l = (W.gegner || ['schloss', 'schluessel', 'helm', 'schwarm', 'werfer', 'wache', 'bombe']).filter(k => ARENA_ARTEN[k] && !ARENA_KEIN_GAST.includes(k) && ARENA_ARTEN[k].p > 0); return l.sort((a, b) => ARENA_ARTEN[a].p - ARENA_ARTEN[b].p); };
 const duElite = i => { const e = ARENA_WELTEN[i % ARENA_WELTEN.length].elite; return e && ARENA_ARTEN[e] && !ARENA_KEIN_GAST.includes(e) ? e : 'elite'; };
-let duTuerenDa = null; function duTueren() {   // sechs Räume mit Wellen, oben die Waffenkammer, unten der Wächter
+let duTuerenDa = null; function duTueren() {   // sechs Räume mit Wellen, oben die Waffenschmiede, unten der Wächter
   if (duTuerenDa) return duTuerenDa; const m = KARTE_GRUND / 2, f = ['#ff8a2c', '#5fb4cc', '#8fdc6a', '#ffd23f', '#b98cff', '#ff7ab0'], ort = [[-1, -.62], [1, -.62], [-1, 0], [1, 0], [-1, .62], [1, .62]];
-  return duTuerenDa = [...ort.map(([a, b], i) => { const W = ARENA_WELTEN[i % ARENA_WELTEN.length]; return { nr: i, art: 'wellen', welt: i % ARENA_WELTEN.length, name: W.name, f: W.farbe || f[i], x: m + a * 215, y: m + b * 330 }; }), { nr: 6, art: 'elite', welt: 0, name: 'Waffenkammer', f: '#ffd23f', x: m, y: m - 270 }, { nr: 7, art: 'boss', welt: 0, name: 'Wächter', f: '#ff4a5e', x: m, y: m + 280 }];
+  return duTuerenDa = [...ort.map(([a, b], i) => { const W = ARENA_WELTEN[i % ARENA_WELTEN.length]; return { nr: i, art: 'wellen', welt: i % ARENA_WELTEN.length, name: W.name, f: W.farbe || f[i], x: m + a * 215, y: m + b * 330 }; }), { nr: 6, art: 'elite', welt: 0, name: 'Waffenschmiede', f: '#ffd23f', x: m, y: m - 270 }, { nr: 7, art: 'boss', welt: 0, name: 'Wächter', f: '#ff4a5e', x: m, y: m + 280 }];
 }
-/* Was man für die letzte Runde kaufen kann: { id, name, p (Punkte), n (Stück je Kauf), preis, boss } */
+/* Was in die letzten Wellen kann: { id, name, p (Punkte), n (Stück je Tipp), boss } */
 let duWareDa = null; function duWaren() {
   if (duWareDa) return duWareDa; const M = duWareDa = new Map(), name = { schloss: 'Schloss', schluessel: 'Schlüssel', schleim: 'Schleim', kiste: 'Kiste', helm: 'Helm', schwarm: 'Schwarm', werfer: 'Werfer', wache: 'Wache', feder: 'Feder', laterne: 'Laterne', bombe: 'Bombe', elite: 'Mimik-Fürst', mineKaefer: 'Kohlekäfer', mineKumpel: 'Grubenkumpel', mineMaul: 'Maulwurf', mineOfen: 'Ofenkopf', mineBrocken: 'Steinbrocken', mineElite: 'Bohrkönig', wokCrevette: 'Crevette', wokTeig: 'Teigtasche', wokKugel: 'Kugelfisch', wokKrabbe: 'Krabbe', mo_irr: 'Irrlicht', mo_kroete: 'Moorkröte', mo_gucker: 'Moorgucker', mo_pilz: 'Pilzhut', vu_kaefer: 'Glutkäfer', vu_bock: 'Aschenbock', vu_huhn: 'Feuerhuhn', vu_splitter: 'Kristallauge', vu_golem: 'Lavagolem', vu_elite: 'Vulkanriese', r4stecker: 'Steckerling', r4anzug: 'Schutzanzug', r4spule: 'Spulenturm', r4magnet: 'Magnetmaul', r4fass: 'Giftfass', r4kern: 'Reaktorkern', z5motte: 'Zeitmotte', z5uhr: 'Sanduhr', z5mond: 'Mondgesicht', z5gestern: 'Schatten von gestern', z5saeule: 'Zeitsäule' };
-  for (let i = 0; i < 6; i++) for (const id of ['helm', ...duArten(i), duElite(i)]) if (!M.has(id)) { const A = ARENA_ARTEN[id], e = arenaIstElite(id), n = e ? 1 : Math.max(1, Math.round(4 / A.p)); M.set(id, { id, name: (ARENA_NEUGEGNER[id] || {}).name || name[id] || id, p: A.p, n, elite: e, preis: Math.max(4, Math.round(A.p * n * 3.4)) }); }
-  RUSH_FOLGE.slice(0, 12).forEach((id, i) => { const D = ARENA_BOSSE.find(q => q.id === id); if (D) M.set(id, { id, name: D.name.replace('!', ''), p: DU.boss, n: 1, boss: true, D, preis: 130 + i * 10 }); }); return M;
+  for (let i = 0; i < 6; i++) for (const id of ['helm', ...duArten(i), duElite(i)]) if (!M.has(id)) { const A = ARENA_ARTEN[id], e = arenaIstElite(id), n = e ? 1 : Math.max(1, Math.round(4 / A.p)); M.set(id, { id, name: (ARENA_NEUGEGNER[id] || {}).name || name[id] || id, p: A.p, n, elite: e }); }
+  RUSH_FOLGE.slice(0, 12).forEach(id => { const D = ARENA_BOSSE.find(q => q.id === id); if (D) M.set(id, { id, name: D.name.replace('!', ''), p: DU.boss, n: 1, boss: true, D }); }); return M;
 }
-const duWare = id => duWaren().get(id) || null, duPreisVon = l => l.reduce((a, [id, n]) => { const D = duWare(id); return a + D.preis * n / D.n; }, 0);
+const duWare = id => duWaren().get(id) || null;
+const duRest = (beute, plan, id) => (beute[id] || 0) - plan.reduce((a, l) => a + l.reduce((b, q) => b + (q[0] === id ? q[1] : 0), 0), 0);   // so viele sind noch übrig
+function duBesiegt(L, id) { const Z = L.merk.duell; if (Z.ph !== 'raum' || !duWare(id)) return; if (!Z.beute[id] && Z.R) Z.R.neu.push(TX(duWare(id).name)); Z.beute[id] = (Z.beute[id] || 0) + 1; }
 
 /* ---------- Welt ---------- */
 const DUELL = {
   id: 'duell', duell: true, name: 'Das Duell', spruch: 'Online zu zweit. 10 Minuten rüsten, dann kämpft jeder gegen die 3 Wellen des anderen', farbe: '#5cffe0', gegner: ['helm', 'schwarm'], elite: 'elite', nr: 0, get mal() { return ARENA_WELTEN[0].mal; }, get wellen() { return ARENA_WELTEN[0].wellen; }, get endlos() { return ARENA_ENDLOS; },
   bild: () => duBild(), boden: () => duHallenBoden(),
-  dinge(L) { L.merk.duell = { ph: 'halle', ab: Date.now(), bis: Date.now() + DU.zeit * 1000, wo: -1, geschafft: 0, weg: 0, kauf: {}, tote: 0, fang: new Set(['helm']), bossBild: {}, boss: RUSH_FOLGE[Math.floor(Math.random() * 3)], drin: null, seit: 0, sperre: null, R: null, meine: null, tot: false, sag: 0 }; L.atem = 1e9; L.x = L.kx = KARTE_GRUND / 2; L.y = L.ky = KARTE_GRUND / 2 + 80; L.unverw = 3; },
+  dinge(L) { L.merk.duell = { ph: 'halle', ab: Date.now(), bis: Date.now() + DU.zeit * 1000, wo: -1, geschafft: 0, weg: 0, kauf: {}, tote: 0, beute: {}, bossBild: {}, boss: RUSH_FOLGE[Math.floor(Math.random() * 3)], drin: null, seit: 0, sperre: null, R: null, meine: null, tot: false, sag: 0 }; L.atem = 1e9; L.segen.xp *= DU.xp; L.x = L.kx = KARTE_GRUND / 2; L.y = L.ky = KARTE_GRUND / 2 + 80; L.unverw = 3; },
   dingeSchritt(L, dt) { if (duAn(L)) duSchritt(L, dt); }, dingeMale(x, L, X, Y, t) { if (duAn(L)) duMale(x, L, X, Y, t); }
 };
+const DU_SCHMIEDE = { id: 'duSchmiede', name: 'Waffenschmiede', boden: () => duSchmiedeBoden() };
 function duLeer(L) { for (const g of L.geg) g.tot = true; L.geg = []; L.kugeln = []; L.warn = []; L.zonen = []; L.feuer = []; L.boss = null; L.bossIntro = null; L.wrack = null; L.W = null; L.atem = 1e9; if (L.truhe) { L.truhe = null; L.offen++; } if (L.beute && L.beute.kisten) { L.offen += L.beute.kisten.length; L.beute.kisten = []; } for (const m of L.muenzen) if (!m.zu) { m.zu = true; m.ab = m.t; } if (typeof orbSaugen === 'function') orbSaugen(L); L.traenke = []; L.lupe = L.halt = 0; }
 const duGeld = L => Math.max(0, Math.floor(L.pot - L.merk.duell.weg));
 const duZahlen = (L, n) => { if (duGeld(L) < n) return false; L.merk.duell.weg += n; piep(880, .08); return true; };
@@ -55,7 +58,7 @@ function duRein(L, T) {
 }
 /* Ein Raum: Punkte wie die passende Welle, etwas knapper, dafür dichter hintereinander */
 function duRaum(L) {
-  const Z = L.merk.duell, T = duTueren()[Z.wo], n = L.welle = Math.min(16, 1 + Z.geschafft), R = Z.R = { t: 0, rest: 0, haben: 0, offen: 0, arten: [], eliten: 0, boss: null, fertig: false, ft: 0 }; L.stat.welle = n; L.hpK = L.auaK = 1; L.klein = L.misch = null; L.W = null;
+  const Z = L.merk.duell, T = duTueren()[Z.wo], n = L.welle = Math.min(16, 1 + Z.geschafft), R = Z.R = { t: 0, rest: 0, haben: 0, offen: 0, arten: [], eliten: 0, boss: null, fertig: false, neu: [] }; L.stat.welle = n; L.hpK = L.auaK = 1; L.klein = L.misch = null; L.W = null;
   const p = arenaWelleVon(n, ARENA_WELTEN[0]).p * ARENA_HART.dichte * DU.raumMal; arenaTon('welle'); arenaBei(L, 'welle', n);
   if (T.art === 'boss') { R.boss = ARENA_BOSSE.find(D => D.id === Z.boss); arenaBossHer(L, R.boss); return; }
   R.arten = duArten(T.art === 'elite' ? Z.geschafft : T.welt); R.arten = R.arten.slice(0, Math.min(R.arten.length, 2 + Math.ceil(n / 2))); R.rest = T.art === 'elite' ? p * .4 : p; R.eliten = T.art === 'elite' ? 1 + (n > 5 ? 1 : 0) + (n > 10 ? 1 : 0) : 0; R.elite = duElite(Z.geschafft); R.tempo = R.rest / 11; R.haben = R.rest * .3;
@@ -84,9 +87,9 @@ function duRaumSchritt(L, dt) {
   if (R.fertig) for (const K of [L.truhe, ...(L.beute ? L.beute.kisten : [])]) if (K && !K.hoch && K.t > 1.1) { const a = L.x - K.x, b = L.y - K.y, d = Math.hypot(a, b) || 1, v = Math.min(d, 330 * dt); K.x += a / d * v; K.y += b / d * v; }
 }
 function duRaumFertig(L) {
-  const Z = L.merk.duell, R = Z.R, neu = []; R.fertig = true; Z.geschafft++; for (const k of R.boss ? [R.boss.id] : [...R.arten, ...(R.elite && duTueren()[Z.wo].art === 'elite' ? [R.elite] : [])]) if (duWare(k) && !Z.fang.has(k)) { Z.fang.add(k); neu.push(TX(duWare(k).name)); }
+  const Z = L.merk.duell, R = Z.R, neu = R.neu; R.fertig = true; Z.geschafft++;
   if (R.boss) { const l = RUSH_FOLGE.slice(0, 12).filter(k => duWare(k)); Z.boss = l[(l.indexOf(Z.boss) + 1 + Math.floor(Math.random() * 2)) % l.length]; }
-  for (const m of L.muenzen) if (!m.zu) { m.zu = true; m.ab = m.t; } arenaHeilHp(L, L.hpMax * .12); arenaTon('geschafft'); arenaRuf(L, 'Raum geschafft!', '#7ce06a', 28, 2.2, neu.length ? TX('Gefangen: ') + neu.slice(0, 3).join(', ') : '');
+  for (const m of L.muenzen) if (!m.zu) { m.zu = true; m.ab = m.t; } arenaHeilHp(L, L.hpMax * .12); arenaTon('geschafft'); arenaRuf(L, 'Raum geschafft!', '#7ce06a', 28, 2.2, neu.length ? TX('Neu für deine Wellen: ') + neu.slice(0, 3).join(', ') : '');
 }
 
 /* ---------- Die Uhr: läuft auch bei offenen Fenstern ---------- */
@@ -106,7 +109,7 @@ const duVergleich = (a, b) => a.p >= 1 && b.p >= 1 ? Math.sign(b.z - a.z) : Math
 
 /* ---------- Drei Wellen bauen ---------- */
 function duKartenAuf(L) { L.gottWahl = L.grossWahl = L.paktWahl = null; for (let i = 0; i < 30 && (L.wahl || L.offen > 0); i++) { if (!L.wahl) { L.offen--; if (!arenaKartenZiehen(L, 'level')) continue; } if (L.wahl.fest < 0) arenaNehmen(L, arenaAutoWahl(L)); if (L.wahl && L.wahl.fest >= 0) arenaKarteWirkt(L); else L.wahl = null; } L.offen = 0; }
-function duBauen(L) { const Z = L.merk.duell; duFensterZu(); duHalle(L); for (const m of L.muenzen) { L.pot += m.w; m.weg = true; } L.muenzen = []; duKartenAuf(L); Z.ph = 'bau'; Z.bis = Date.now() + DU.bau * 1000; Z.weg -= DU.bauGeld[0] + DU.bauGeld[1] * Z.geschafft; Z.plan = [[], [], []]; Z.welle = 0; Z.meine = null; arenaTon('boss'); duBauFenster(L); }
+function duBauen(L) { const Z = L.merk.duell; duFensterZu(); duHalle(L); for (const m of L.muenzen) { L.pot += m.w; m.weg = true; } L.muenzen = []; duKartenAuf(L); Z.ph = 'bau'; Z.bis = Date.now() + DU.bau * 1000; Z.plan = [[], [], []]; Z.welle = 0; Z.meine = null; arenaTon('boss'); duBauFenster(L); }
 function duBauFertig(L) { const Z = L.merk.duell; if (Z.meine) return; Z.meine = duWellenPruefe(Z.plan.map(l => [['helm', DU.frei], ...l])) || [[['helm', DU.frei]], [['helm', DU.frei]], [['helm', DU.frei]]]; duSende(); duBauFensterZeigen(L); }
 
 /* ---------- Der Endkampf ---------- */
@@ -141,22 +144,23 @@ function duKommt(E) {
 }
 function duStart() {
   if (lauf || !$('cSpiel')) return; duFensterZu(); du.bereit = false; du.auf = 0; du.fin = null; du.erg = null; if (du.er) { du.er.f = du.er.w = null; }
-  if (ansicht !== 'spielen') zeige('spielen'); const A = S.arena, vor = { team: A.team, rest: A.rest }, figur = arenaFigurId, kurz = schnell, wahl = arenaWeltWahl, id = duFigur(), W = Object.create(DUELL), wirkt = figWirkt, ausbau = arenaAusbauWerte, pet = S.begleiter;
-  try { delete A.rest; A.team = []; S.begleiter = 'aus'; schnell = false; arenaFigurId = () => id; arenaWeltWahl = () => W; figWirkt = i => wirkt(i, 0); arenaAusbauWerte = () => ({ angriff: 1, hp: 1, krit: 0, flaeche: 1, nachladen: 1, tempo: 1, neuwurf: 0, glueck: 1 }); ultraMitForm(null, () => arenaStart()); }
-  finally { arenaFigurId = figur; schnell = kurz; arenaWeltWahl = wahl; figWirkt = wirkt; arenaAusbauWerte = ausbau; S.begleiter = pet; A.team = vor.team; if (vor.rest) A.rest = vor.rest; }
+  if (ansicht !== 'spielen') zeige('spielen'); const A = S.arena, vor = { team: A.team, rest: A.rest }, figur = arenaFigurId, kurz = schnell, wahl = arenaWeltWahl, id = duFigur(), W = Object.create(DUELL), wirkt = figWirkt, bonus = figurBonus, form = { [id]: figLevel(id) >= ULTRA_AB && ultraAn(id) }, ausbau = arenaAusbauWerte, pet = S.begleiter;
+  try { delete A.rest; A.team = []; S.begleiter = 'aus'; schnell = false; arenaFigurId = () => id; arenaWeltWahl = () => W; figWirkt = i => wirkt(i, figPlatz(i)); figurBonus = i => ({ ...bonus(i), level: 0, sterne: 0, summe: 0 }); arenaAusbauWerte = () => ({ angriff: 1, hp: 1, krit: 0, flaeche: 1, nachladen: 1, tempo: 1, neuwurf: 0, glueck: 1 }); ultraMitForm(form, () => arenaStart()); }
+  finally { arenaFigurId = figur; schnell = kurz; arenaWeltWahl = wahl; figWirkt = wirkt; figurBonus = bonus; arenaAusbauWerte = ausbau; S.begleiter = pet; A.team = vor.team; if (vor.rest) A.rest = vor.rest; }
   const L = du.L = lauf; if (!L) return; L.figMal = ARENA_FIGFEIN[id] || 1; arenaRuf(L, 'Das Duell beginnt!', '#5cffe0', 30, 2.6, 'Stell dich in eine Tür'); if (du.bot) duBotNeu(); duSende();
 }
 function duAufgeben(L) { if (du.nr) du.auf = du.nr; duSchluss(L, 'nieder', 'selbst'); }
 
 /* ---------- Einhängen ---------- */
+{ const alt = figLevel; figLevel = function (id) { return duAn(lauf) && id === lauf.id && !lauf.ende ? LEVEL_VOLL : alt(id); }; }   // Figuren, die im Lauf nach ihrem Level fragen
 { const alt = arenaWellenSchritt; arenaWellenSchritt = function (L, ...a) { return L.welt && L.welt.duell ? undefined : alt.call(this, L, ...a); }; }
 { const alt = arenaBossPlan; arenaBossPlan = function (L, n) { return L.welt && L.welt.duell ? null : alt(L, n); }; }
 { const alt = arenaWeltMerken; arenaWeltMerken = function (L) { if (!L.welt || !L.welt.duell) return alt.call(this, L); }; }
-{ const alt = arenaBodenVon; arenaBodenVon = function (W) { if (!W || !W.duell) return alt.call(this, W); const Z = lauf && lauf.welt === W && lauf.merk.duell, T = Z && Z.ph === 'raum' && duTueren()[Z.wo]; return T && T.art === 'wellen' ? alt.call(this, ARENA_WELTEN[T.welt]) : alt.call(this, DUELL); }; }
-{ const alt = arenaTod; arenaTod = function (L, g, ...a) { if (duAn(L) && g.duP && !g.boss) { const p = g.duP; g.duP = 0; duPunkt(L, p); } return alt.call(this, L, g, ...a); }; }
+{ const alt = arenaBodenVon; arenaBodenVon = function (W) { if (!W || !W.duell) return alt.call(this, W); const Z = lauf && lauf.welt === W && lauf.merk.duell, T = Z && Z.ph === 'raum' && duTueren()[Z.wo]; return T && T.art === 'wellen' ? alt.call(this, ARENA_WELTEN[T.welt]) : alt.call(this, T && T.art === 'elite' ? DU_SCHMIEDE : DUELL); }; }
+{ const alt = arenaTod; arenaTod = function (L, g, ...a) { if (duAn(L) && !g.boss && !g.duZ) { g.duZ = true; duBesiegt(L, g.art); } if (duAn(L) && g.duP && !g.boss) { const p = g.duP; g.duP = 0; duPunkt(L, p); } return alt.call(this, L, g, ...a); }; }
 { const alt = arenaBossTot; arenaBossTot = function (L, g, ...a) {
   if (!duAn(L)) return alt.call(this, L, g, ...a); const war = L.geschafft, alte = new Set(L.muenzen); L.geschafft = true; let w; try { w = alt.call(this, L, g, ...a); } finally { L.geschafft = war; } if (L.boss === g || g.duDa) return w; g.duDa = true; const Z = L.merk.duell; L.raus = 0; { const n = L.muenzen.filter(m => !alte.has(m)), a = n.reduce((a, m) => a + m.w, 0); if (a > 0) for (const m of n) m.w *= DU.bossGeld / a; }   // sonst brächte ein Wächter mehr als zehn Räume
-  if (Z.ph === 'raum' && Z.R && !Z.R.fertig) duRaumFertig(L); else if (Z.K && Z.K.boss) { Z.K.boss = false; duPunkt(L, DU.boss); } return w;
+  if (g.def) duBesiegt(L, g.def.id); if (Z.ph === 'raum' && Z.R && !Z.R.fertig) duRaumFertig(L); else if (Z.K && Z.K.boss) { Z.K.boss = false; duPunkt(L, DU.boss); } return w;
 }; }
 { const alt = arenaAua; arenaAua = function (L, ...a) { const vor = L.ende, w = alt.call(this, L, ...a); if (!vor && L.ende === 'tot' && duAn(L)) { L.ende = null; L.endeT = 0; L.hp = 1; L.unverw = 5; L.merk.duell.tot = true; } return w; }; }
 { const alt = arenaSchritt; arenaSchritt = function (L, ...a) { if (!duAn(L)) return alt.call(this, L, ...a); duUhr(); const w = alt.call(this, L, ...a); if (!L.ende) L.punkte = duGeld(L); return w; }; }
@@ -176,13 +180,15 @@ function duBotTakt() {
   if (Z.ph === 'halle' || Z.ph === 'raum') {
     if (jetzt > B.um) { if (E.ph === 'raum') { E.ph = 'halle'; E.wo = -1; E.raum++; E.stufe += Math.random() < .8 ? 1 : 2; B.ziel = null; B.um = jetzt + 3500 + Math.random() * 3000; } else { E.ph = 'raum'; E.wo = B.ziel ? B.ziel.nr : 0; B.um = jetzt + (24 + Math.random() * 16) * 1000; } }
     if (E.ph === 'halle') { if (!B.ziel) B.ziel = T[Math.floor(Math.random() * (E.raum > 2 ? 8 : 7))]; const a = B.ziel.x - E.x, b = B.ziel.y - E.y, d = Math.hypot(a, b) || 1, v = Math.min(d, 115 * dt); E.x += a / d * v; E.y += b / d * v; }
-  } else if (Z.ph === 'bau') { E.ph = 'bau'; if (!E.w && jetzt > Z.bis - (DU.bau - 8) * 1000) E.w = duAutoPlan(new Set([...duWaren().values()].filter((D, i) => D.id === 'helm' || i < 4 + E.raum * 2 && !D.boss || D.boss && E.raum > 7 && D.preis < 150).map(D => D.id)), 60 + E.raum * 42 * B.gut).map(l => [['helm', DU.frei], ...l]); }
+  } else if (Z.ph === 'bau') { E.ph = 'bau'; if (!E.w && jetzt > Z.bis - (DU.bau - 8) * 1000) E.w = duAutoPlan(Object.fromEntries([...duWaren().values()].filter((D, i) => !D.boss && i < 4 + E.raum * 2).map(D => [D.id, D.elite ? 1 + Math.floor(E.raum / 4) : 8 + E.raum * 2]).concat(E.raum > 5 ? [[RUSH_FOLGE[0], 1]] : [])), Math.min(1, (.35 + E.raum * .05) * B.gut)).map(l => [['helm', DU.frei], ...l]); }
   else if (Z.K) { E.ph = 'kampf'; if (!E.f) { const w = Z.meine.reduce((a, l) => a + l.reduce((b, [id, n]) => b + duWare(id).p * n, 0), 0), stark = (70 + E.raum * 9) * B.gut; B.bis = Math.min(1, stark / w + (Math.random() - .5) * .2); B.dauer = 45 + w * .45 / B.gut; E.f = { p: 0, z: 0, e: false, n: 0 }; } if (!E.f.e) { E.f.z = jetzt - Z.los; const p = E.f.z / 1000 / B.dauer; E.f.p = Math.min(B.bis, p); E.f.n = Math.floor(E.f.p * 3); if (p >= B.bis) E.f.e = true; } }
 }
-/* Verteilt Geld auf drei Wellen, die letzte bekommt am meisten */
-function duAutoPlan(fang, geld, plan = [[], [], []]) {
-  const l = [...fang].map(duWare).filter(Boolean), teil = [.25, .33, .42].map(t => t * geld); let rest = 0;
-  for (let i = 0; i < 3; i++) { rest += teil[i]; for (let k = 0; k < 60; k++) { const kann = l.filter(D => D.preis <= rest && duPasst(plan[i], D)); if (!kann.length) break; const D = kann.filter(D => D.boss)[0] || arenaLos(kann); duDazu(plan[i], D, 1); rest -= D.preis; } } return plan;
+/* Füllt die drei Wellen aus dem Vorrat, der Reihe nach reihum. anteil = wie voll. Bosse zuerst in die letzte Welle */
+function duAutoPlan(beute, anteil = 1, plan = [[], [], []]) {
+  const l = Object.keys(beute).map(duWare).filter(Boolean), platz = duPlatz() * anteil; for (const D of arenaMischeln(l.filter(D => D.boss))) for (const i of [2, 1, 0]) if (duRest(beute, plan, D.id) > 0 && duPasst(plan[i], D, 1)) duDazu(plan[i], D, 1);
+  for (let k = 0, leer = 0; k < 400 && leer < 3; k++) { const w = plan[k % 3], kann = l.map(D => [D, D.boss ? 0 : duStueck(beute, plan, w, D)]).filter(q => q[1] > 0 && duPunkteVon(w) + q[0].p * q[1] <= platz + .01); if (!kann.length) { leer++; continue; } leer = 0; const [D, n] = arenaLos(kann); duDazu(w, D, n); } return plan;
 }
-const duPunkteVon = l => l.reduce((a, [id, n]) => a + (duWare(id).boss ? 0 : duWare(id).p * n), 0), duPasst = (l, D) => D.boss ? !l.some(q => duWare(q[0]).boss) : duPunkteVon(l) + D.p * D.n <= DU.voll - DU.frei * duWare('helm').p;
-function duDazu(l, D, wie) { const q = l.find(q => q[0] === D.id); if (q) q[1] += wie * D.n; else if (wie > 0) l.push([D.id, D.n]); const i = l.findIndex(q => q[1] <= 0); if (i >= 0) l.splice(i, 1); }
+const duPlatz = () => DU.voll - DU.frei * duWare('helm').p, duPunkteVon = l => l.reduce((a, [id, n]) => a + (duWare(id).boss ? 0 : duWare(id).p * n), 0), duPasst = (l, D, n) => D.boss ? !l.some(q => duWare(q[0]).boss) : duPunkteVon(l) + D.p * n <= duPlatz() + .001;
+/* so viele kommen mit einem Tipp dazu: höchstens D.n, was noch da ist und was noch passt */
+function duStueck(beute, plan, l, D) { let n = Math.min(D.n, duRest(beute, plan, D.id)); while (n > 0 && !duPasst(l, D, n)) n--; return Math.max(0, n); }
+function duDazu(l, D, n) { const q = l.find(q => q[0] === D.id); if (q) q[1] += n; else if (n > 0) l.push([D.id, n]); const i = l.findIndex(q => q[1] <= 0); if (i >= 0) l.splice(i, 1); }

@@ -1,0 +1,773 @@
+Inhalt 6.01: Quests, Pets und Zähler nur noch aus Arena und Gacha. Erzeugt mit arbeit/w601/inhalt/mach81.py
+
+<<<<
+const TAGES_QUESTS = [
+  { id: 'runden',  text: TX('Spiele 2 Runden in der Arena'), ziel: 2, lohn: 60, wert: () => S.tag.runden },
+  { id: 'rekord',  text: TX('Hol 90 Münzen in einer Runde'), ziel: 90, lohn: 50, wert: () => S.tag.rekord },
+  { id: 'truhen',  text: TX('Öffne 3-mal einen Automaten'), ziel: 3, lohn: 80, wert: () => S.tag.truhen },
+  { id: 'fang',    text: TX('Hol heute 200 Münzen in der Arena'), ziel: 200, lohn: 70, wert: () => S.tag.z.fang },
+  { id: 'eigen2',  text: TX('Erledige 2 eigene Aufgaben'), ziel: 2, lohn: 60, wert: () => S.tag.eigene },
+  { id: 'arten',   text: TX('Öffne 2 verschiedene Automaten'), ziel: 2, lohn: 60, wert: () => S.tag.arten.length },
+  { id: 'episch',  text: TX('Zieh etwas Episches oder Besseres'), ziel: 1, lohn: 100, wert: () => Math.max(0, S.tag.z.episch - verdeckt().filter(z => z.stufe > 1).length) },
+  { id: 'lager',   text: TX('Hol Münzen aus dem Fabriklager'), ziel: 1, lohn: 40, extern: true, wert: () => S.tag.z.lager },
+  { id: 'limit20', text: TX('Verbrauche heute 20 % Session-Limit'), ziel: 20, lohn: 80, einheit: ' %', extern: true, wert: () => S.tag.z.prozent }
+];
+const WOCHEN_QUESTS = [
+  { id: 'w_truhen',  text: TX('Öffne 20-mal einen Automaten'), ziel: 20, lohn: 400, wert: () => S.woche.z.truhen },
+  { id: 'w_runden',  text: TX('Spiele 5 Runden in der Arena'), ziel: 5, lohn: 300, wert: () => S.woche.z.runden },
+  { id: 'w_tage',    text: TX('Schaff an 4 Tagen alle Tagesquests'), ziel: 4, lohn: 500, wert: () => S.woche.z.tage },
+  { id: 'w_prozent', text: TX('Verbrauche zusammen 300 % Session-Limit'), ziel: 300, lohn: 500, einheit: ' %', extern: true, wert: () => S.woche.z.prozent },
+  { id: 'w_voll',    text: TX('Schöpfe 2 Session-Limits ganz aus'), ziel: 2, lohn: 600, extern: true, wert: () => S.woche.z.voll },
+  { id: 'w_90',      text: TX('Verbrauche 90 % vom Wochenlimit'), ziel: 90, lohn: 800, einheit: ' %', extern: true, wert: () => S.werte.woche }
+];
+====
+const TAGES_QUESTS = [
+  { id: 'runden',  text: TX('Spiele 3 Runden in der Arena'), ziel: 3, lohn: 50, wert: () => S.tag.runden },
+  { id: 'a_welle5', text: TX('Erreiche Welle 5'), ziel: 5, lohn: 40, wert: () => S.tag.z.welle },
+  { id: 'a_welle8', text: TX('Erreiche Welle 8'), ziel: 8, lohn: 70, wert: () => S.tag.z.welle },
+  { id: 'a_gott',  text: TX('Besiege einen Gott in der Arena'), ziel: 1, lohn: 80, wert: () => S.tag.z.gott },
+  { id: 'a_bonk',  text: TX('Besiege 400 Gegner'), ziel: 400, lohn: 50, wert: () => S.tag.z.bonk },
+  { id: 'a_kombo', text: TX('Schaff eine Serie von 60'), ziel: 60, lohn: 50, wert: () => S.tag.z.kombo },
+  { id: 'a_paar',  text: TX('Verbinde zwei passende Karten'), ziel: 1, lohn: 60, wert: () => S.tag.z.paar },
+  { id: 'a_karten', text: TX('Sammle 20 Karten in der Arena'), ziel: 20, lohn: 50, wert: () => S.tag.z.karten },
+  { id: 'fang',    text: TX('Hol heute 300 Münzen in der Arena'), ziel: 300, lohn: 70, wert: () => S.tag.z.fang },
+  { id: 'truhen',  text: TX('Zieh 3 Figuren'), ziel: 3, lohn: 60, wert: () => S.tag.truhen },
+  { id: 'arten',   text: TX('Öffne 2 verschiedene Automaten'), ziel: 2, lohn: 60, wert: () => S.tag.arten.length },
+  { id: 'episch',  text: TX('Zieh etwas Episches oder Besseres'), ziel: 1, lohn: 80, wert: () => Math.max(0, S.tag.z.episch - verdeckt().filter(z => z.stufe > 1).length) }
+];
+const WOCHEN_QUESTS = [
+  { id: 'w_truhen',  text: TX('Zieh 20 Figuren'), ziel: 20, lohn: 400, wert: () => S.woche.z.truhen },
+  { id: 'w_runden',  text: TX('Spiele 15 Runden in der Arena'), ziel: 15, lohn: 300, wert: () => S.woche.z.runden },
+  { id: 'w_tage',    text: TX('Schaff an 4 Tagen alle Tagesquests'), ziel: 4, lohn: 500, wert: () => S.woche.z.tage },
+  { id: 'w_gott',    text: TX('Besiege 8 Götter in der Arena'), ziel: 8, lohn: 400, wert: () => S.woche.z.gott },
+  { id: 'w_bonk',    text: TX('Besiege 5000 Gegner'), ziel: 5000, lohn: 300, wert: () => S.woche.z.bonk },
+  { id: 'w_welle',   text: TX('Erreiche Welle 12'), ziel: 12, lohn: 400, wert: () => S.woche.z.welle },
+  { id: 'w_welt',    text: TX('Besiege 2 Riesentruhen'), ziel: 2, lohn: 400, wert: () => S.woche.z.welt }
+];
+>>>>
+
+<<<<
+  { id: 'k_eigen',   text: n => TX('Erledige ') + n + TX(' eigene Aufgaben'), wert: () => S.erledigt, stufen: [[5, 100], [25, 300], [100, 1000]] },
+  { id: 'k_plan',    text: n => n === 1 ? TX('Zeichne deinen ersten Plan') : TX('Zeichne ') + n + TX(' Pläne'), wert: () => S.werte.plaene[0].n, stufen: [[1, 50], [10, 150], [25, 300], [50, 600], [100, 1200]] },
+  { id: 'k_voll',    text: n => n === 1 ? TX('Schöpfe ein Session-Limit ganz aus') : TX('Schöpfe ') + n + TX(' Session-Limits ganz aus'), extern: true, wert: () => S.werte.limits5h, stufen: [[1, 100], [5, 400], [20, 1200], [50, 3000]] },
+  { id: 'k_prozent', text: n => TX('Verbrauche insgesamt ') + n + TX(' % Session-Limit'), einheit: ' %', extern: true, wert: () => S.fabrik.gesamt + S.ausbau.frueher, stufen: [[100, 100], [500, 400], [1500, 1000], [5000, 3000]] },
+  { id: 'k_sweat',   text: n => TX('Spende ') + n + TX(' % beim Sweaten'), einheit: ' %', wert: () => S.sweat.prozent, stufen: [[5, 100], [25, 500], [100, 2000]] }
+====
+  { id: 'k_welt',    text: n => n === 1 ? TX('Schaff deine erste Welt') : TX('Schaff ') + n + TX(' Welten'), wert: () => Object.values((S.arena || {}).welten || {}).filter(w => w && w.geschafft).length, stufen: [[1, 200], [2, 400], [3, 700], [4, 1200], [5, 2000], [6, 3500]] },
+  { id: 'k_welle',   text: n => TX('Erreiche Welle ') + n, wert: () => (S.arena || {}).welle || 0, stufen: [[5, 50], [10, 150], [15, 400], [20, 800], [30, 2000]] },
+  { id: 'k_gott',    text: n => n === 1 ? TX('Besiege deinen ersten Gott') : TX('Besiege ') + n + TX(' Götter in der Arena'), wert: () => S.leben.gott, stufen: [[1, 100], [10, 300], [50, 1000], [150, 2500]] },
+  { id: 'k_bonk',    text: n => TX('Besiege ') + n + TX(' Gegner'), wert: () => S.leben.bonk, stufen: [[500, 100], [5000, 400], [25000, 1200], [100000, 3000]] },
+  { id: 'k_team',    text: n => n === 1 ? TX('Steck eine Figur ins Team') : TX('Steck ') + n + TX(' Figuren ins Team'), wert: () => Array.isArray((S.arena || {}).team) ? S.arena.team.filter(id => S.sammlung[id]).length : 0, stufen: [[1, 50], [3, 100], [5, 200]] }
+>>>>
+
+<<<<
+const FABRIK_QUESTS = [
+  { id: 'q_schicht', text: TX('Schicke 3 Arbeiter in die Fabrik'), ziel: 3, lohn: 50, wert: () => arbeiter().length },
+  { id: 'q_warm', text: TX('Bring eine Session auf 30 %'), ziel: 30, ab: 30, lohn: 100, einheit: ' %', wert: () => tagSessionMax() },
+  { id: 'q_voll', text: TX('Schöpfe ein Session-Limit ganz aus'), ziel: 100, ab: 100, lohn: 300, einheit: ' %', wert: () => tagSessionMax() },
+  { id: 'q_kombo', text: TX('Kombo: 2 Sessions mit je 50 % am selben Tag'), ziel: 2, ab: 50, lohn: 400, wert: () => [...S.tag.sessions, tagSession()].filter(p => p >= 50).length }
+];
+====
+const FABRIK_QUESTS = [];   // die Fabrik gibt es seit 6.01 nicht mehr
+>>>>
+
+<<<<
+  pet_sanduhr: { text: TX('Schöpfe 2-mal ein 5-Stunden-Limit aus'), ziel: 2,  extern: true, wert: () => S.werte.limits5h },
+  pet_akku:    { text: TX('Verbrauche 90 % oder mehr bis Ende Woche'), ziel: 90, einheit: ' %', extern: true, wert: () => S.werte.besteWoche },
+  pet_plan:    { text: TX('Zeichne 10 Pläne'), ziel: 10, wert: () => S.werte.plaene[0].n },
+  pet_biene:   { text: TX('Erledige 10 eigene Aufgaben'), ziel: 10, wert: () => S.erledigt },
+====
+  pet_sanduhr: { text: TX('Spiele 20 Runden in der Arena'), ziel: 20, wert: () => S.leben.runden },
+  pet_akku:    { text: TX('Besiege 5000 Gegner'), ziel: 5000, wert: () => S.leben.bonk },
+  pet_plan:    { text: TX('Schaff 2 Welten'), ziel: 2, wert: () => Object.values((S.arena || {}).welten || {}).filter(w => w && w.geschafft).length },
+  pet_biene:   { text: TX('Besiege 10 Götter in der Arena'), ziel: 10, wert: () => S.leben.gott },
+>>>>
+
+<<<<
+  setze(TAGES_QUESTS, 'limit20', { text: TX('Heize den Ofen heute um 200 %'), ziel: 200, extern: false });
+  setze(TAGES_QUESTS, 'lager', { extern: false });
+  setze(WOCHEN_QUESTS, 'w_prozent', { text: TX('Heize den Ofen zusammen um 1500 %'), ziel: 1500, extern: false });
+  setze(WOCHEN_QUESTS, 'w_voll', { text: TX('Schaff 25 volle Schichten'), ziel: 25, extern: false }); weg(WOCHEN_QUESTS, 'w_90');
+  setze(KARRIERE, 'k_voll', { text: n => n === 1 ? TX('Schaff deine erste volle Schicht') : TX('Schaff ') + n + TX(' volle Schichten'), extern: false, stufen: [[1, 50], [10, 200], [50, 700], [200, 2000]] });
+  weg(KARRIERE, 'k_prozent'); weg(KARRIERE, 'k_sweat');
+  setze(FABRIK_QUESTS, 'q_warm', { text: TX('Bring eine Schicht auf 30 % Hitze'), lohn: 40 });
+  setze(FABRIK_QUESTS, 'q_voll', { text: TX('Schaff eine volle Schicht'), lohn: 100 });
+  setze(FABRIK_QUESTS, 'q_kombo', { text: TX('Kombo: 2 Schichten mit je 50 % am selben Tag'), lohn: 120 });
+  Object.assign(ZIELE.pet_sanduhr, { text: TX('Schaff insgesamt 10 volle Schichten'), ziel: 10, extern: false });
+  Object.assign(ZIELE.pet_akku, { text: TX('Schaff 30 volle Schichten in einer Woche'), ziel: 30, einheit: '', extern: false, wert: () => Math.max(S.werte.besteWoche, S.woche.z.voll) });
+====
+  void setze; void weg;
+>>>>
+
+<<<<
+fang: 0, episch: 0, lager: 0, prozent: 0, voll: 0, truhen: 0, runden: 0, tage: 0 });
+====
+fang: 0, episch: 0, lager: 0, prozent: 0, voll: 0, truhen: 0, runden: 0, tage: 0, welle: 0, gott: 0, bonk: 0, kombo: 0, paar: 0, karten: 0, welt: 0 });
+>>>>
+
+<<<<
+w90: zahl(le.w90) };
+====
+w90: zahl(le.w90), gott: zahl(le.gott), bonk: zahl(le.bonk) };
+>>>>
+
+<<<<
+      s.tag.quests = ['runden', 'rekord', 'truhen', 'eigen2', 'arten'];   // die drei bisherigen Tagesquests laufen heute weiter
+====
+      s.tag.quests = null;
+>>>>
+
+<<<<
+const w90Auszahlen = () => { if (S.fabrik.wocheReset) questsAuszahlen([questBauen(WOCHEN_QUESTS.find(q => q.id === 'w_90'), 'woche')]); };   // sonst wäre sie mit dem Reset vom Wochenlimit weg
+====
+const w90Auszahlen = () => {};   // Claude-Limit gibt es seit 6.01 nicht mehr
+>>>>
+
+<<<<
+const QUEST_WO = { truhe: 'truhen arten episch w_truhen k_truhen', spielen: 'runden rekord fang w_runden k_runden', fabrik: 'lager limit20 w_prozent w_voll w_90 k_voll k_prozent k_sweat', sammlung: 'k_figuren' };
+====
+const QUEST_WO = { truhe: 'truhen arten episch w_truhen k_truhen', sammlung: 'k_figuren k_team', aufgaben: 'bonus w_tage' };
+>>>>
+
+<<<<
+const questWo = id => id.startsWith('q_') ? 'fabrik' : Object.keys(QUEST_WO).find(k => QUEST_WO[k].split(' ').includes(id)) || 'aufgaben';
+====
+const questWo = id => Object.keys(QUEST_WO).find(k => QUEST_WO[k].split(' ').includes(id)) || 'spielen';
+>>>>
+
+<<<<
+<div id="tag"></div><h3>Fabrik</h3><div id="questFabrik"></div>
+====
+<div id="tag"></div><div id="questFabrik" hidden></div>
+>>>>
+
+<<<<
+const g = wahl.map(f => (doppeltSatt(stand, f.id) ? DOPPELT_SELTEN : 1) * autoGewicht(f, key));
+====
+const g = wahl.map(f => (doppeltSatt(stand, f.id) ? DOPPELT_SELTEN : stand.sammlung[f.id] ? 1 : FEHLT_OEFTER) * autoGewicht(f, key));
+>>>>
+
+<<<<
+const DOPPELT_SELTEN = .25;
+====
+const DOPPELT_SELTEN = .25, FEHLT_OEFTER = 6;   // innerhalb einer Stufe kommen fehlende Figuren sechsmal so oft
+>>>>
+
+<<<<
+<title>Truhen-Bonk</title>
+====
+<title>Cheststorm</title>
+>>>>
+
+<<<<
+<meta name="claude:search" content="Truhen-Bonk ist ein kleines Gacha-Sammelspiel in Pixel-Grafik. Man verdient Münzen in der Arena, öffnet Truhen, Eier, Kapseln oder ein Laufband, sammelt Figuren in mehreren Seltenheiten und schickt sie in eine Fabrik. Kein echtes Geld.">
+====
+<meta name="claude:search" content="Cheststorm ist ein Horde-Survival mit Gacha in Pixel-Grafik. Überlebe Wellen in sechs Welten, besiege Götter, verdien Münzen, zieh über 100 Figuren und stell dein 5er-Team zusammen. Kein echtes Geld.">
+>>>>
+
+<<<<
+  <h1>Truhen-Bonk</h1>
+====
+  <h1 id="kopfName"></h1>
+>>>>
+
+<<<<
+kommt sie viermal seltener. Dafür ziehst du in derselben Stufe öfter andere Figuren.</p>
+====
+kommt sie viermal seltener. Figuren, die dir noch fehlen, kommen in ihrer Stufe sechsmal so oft.</p>
+>>>>
+
+<<<<
+<h1 id="titelName">Truhen-Bonk</h1>
+====
+<h1 id="titelName"></h1>
+>>>>
+
+<<<<
+const TX = ENGLISCH ?
+====
+/* Der Name des Spiels: nur hier ändern (dazu <title> und Beschreibung ganz oben in der Datei). Speicher-Schlüssel heissen absichtlich weiter wie früher */
+const SPIELNAME = 'Cheststorm', SPIELNAME_ZEILEN = SPIELNAME.length > 7 ? [SPIELNAME.slice(0, Math.ceil(SPIELNAME.length / 2)), SPIELNAME.slice(Math.ceil(SPIELNAME.length / 2))] : [SPIELNAME];
+document.title = SPIELNAME; for (const id of ['titelName', 'kopfName']) { const e = document.getElementById(id); if (e) e.textContent = SPIELNAME; }
+const TX = ENGLISCH ?
+>>>>
+
+<<<<
+TX('Das ist kein Spielstand von Truhen-Bonk.')
+====
+TX('Das ist kein Spielstand von ') + SPIELNAME + '.'
+>>>>
+
+<<<<
+[TX('Truhen-Bonk ') + VERSION
+====
+[SPIELNAME + ' ' + VERSION
+>>>>
+
+<<<<
+[[TX('TRUHEN-BONK'), 9]] : [['TRUHEN', 9], ['BONK', 9 + g * 9]]
+====
+[[SPIELNAME.toUpperCase(), 9]] : SPIELNAME_ZEILEN.map((w, i) => [w.toUpperCase(), 9 + i * g * 9])
+>>>>
+
+<<<<
+const TITEL_ABC = { T:
+====
+const TITEL_ABC = { C: '01111 10000 10000 10000 10000 10000 01111', S: '01111 10000 10000 01110 00001 00001 11110', M: '10001 11011 10101 10101 10001 10001 10001', A: '01110 10001 10001 11111 10001 10001 10001', T:
+>>>>
+
+<<<<
+TX('> verbinde mit truhen-bonk ')
+====
+TX('> verbinde mit ') + SPIELNAME.toLowerCase() + ' '
+>>>>
+
+<<<<
+  { v: '5.20', datum: '23.12.2026', punkte: [
+====
+  { v: '6.45', datum: '31.12.2026', punkte: [
+    { text: TX('Der Arena-Screen ist aufgeräumt: oben die gewählte Welt in gross, darunter der Weg mit acht Welten'), wohin: 'spielen' },
+    { text: TX('Kesselwerk ist jetzt Welt 7 und Cybercore Welt 8'), wohin: 'spielen' },
+    { text: TX('Modi schaltest du auf dem Weg frei. Was du schon gespielt hast, bleibt offen'), wohin: 'spielen' },
+    { text: TX('Duell: Deine 3 Wellen baust du aus den Gegnern, die du besiegt hast, ohne Münzen'), wohin: 'spielen' },
+    { text: TX('Duell: Jede Figur spielt auf Level 20, mit ihrer Ultra-Form, wenn du sie hast. Dazu +30 % XP und dein eigenes Build'), wohin: 'spielen' },
+  ] },
+  { v: '6.44', datum: '31.12.2026', punkte: [
+    { text: TX('Neuer Modus: Das Duell. Online zu zweit, 10 Minuten rüsten, dann baut jeder 3 Wellen für den anderen'), wohin: 'spielen' },
+    { text: TX('Du kannst das Duell auch allein üben'), wohin: 'spielen' },
+  ] },
+  { v: '6.43.2', datum: '31.12.2026', punkte: [
+    { text: TX('Neuer Geschenk-Code.'), wohin: 'spielen' },
+  ] },
+  { v: '6.43.1', datum: '31.12.2026', punkte: [
+    { text: TX('Schaden-Liste: Der Schleifstein zählt jetzt richtig – sein Schaden an Bossen und Elite-Gegnern wird angezeigt und nicht mehr doppelt bei anderen Zeilen mitgerechnet. Auch Midas’ Erstarren und die spröden Golems werden richtig zugeordnet. Am Kampf selbst ändert sich nichts.'), wohin: 'spielen' },
+  ] },
+  { v: '6.43', datum: '31.12.2026', punkte: [
+    { text: TX('Der Abstieg: «Der Unterste» hat ein neues Aussehen und einen eigenen Angriff «Zinseszins» statt des Geheges. Auch das Siegel sieht neu aus.'), wohin: 'spielen' },
+    { text: TX('Die Bosse kommen in neuer Reihenfolge, von leicht nach schwer: im Boss-Rush und bei den Warnzeiten.'), wohin: 'spielen' },
+    { text: TX('Pets: Klingengeist kämpft jetzt mit einer eigenen Klinge.'), wohin: 'spielen' },
+    { text: TX('Die fünf alten Pets haben je eine kleine Fähigkeit: Zeitzahn bremst nahe Gegner kurz, Blitzbalg gibt 5 % mehr Lauftempo, Falzfang markiert einen Gegner (10 % mehr Schaden), Sir Stichfest heilt im Kampf 1 % Leben, Lord Bonk stösst nahe Gegner weg.'), wohin: 'spielen' },
+    { text: TX('Der Springteufel erscheint nicht mehr.'), wohin: 'spielen' },
+  ] },
+  { v: '6.42.1', datum: '31.12.2026', punkte: [
+    { text: TX('Der Abstieg: Tränke und Erfahrungskugeln bleiben beim Raumwechsel nicht mehr ausserhalb des Raums liegen – sie liegen jetzt immer erreichbar im Raum (Shop, Lager, Schuldhaus und nach Wächtern).'), wohin: 'spielen' },
+  ] },
+  { v: '6.42', datum: '31.12.2026', punkte: [
+    { text: TX('Neue Figur Magna Kolbenschlag (Legendär): Laufen baut Dampfdruck auf, Stehenbleiben schiesst ihn raus.'), figuren: ['kolben'] },
+    { text: TX('Neue Figur Karrak Schalenbruch (Episch): Trifft ihn etwas hart, springt er aus der Rüstung.'), figuren: ['schale'] },
+    { text: TX('Neue Figur Senka Fallgrund (Ultra rare): Ihr Haken reisst Löcher auf, wer hineinfällt, stürzt auf die anderen.'), figuren: ['fallgrund'] },
+    { text: TX('Neue Figur Morrow Blutzins (Historical): Dein Schaden wird zur Schuld, die die Gegner mit Zins bezahlen.'), figuren: ['blutzins'] },
+    { text: TX('Neue Figur Dröhn, der Glockenbrecher (Giga rare): Wo sich zwei Schallringe seiner Glocke kreuzen, reisst es die Gegner auseinander.'), figuren: ['glockenbrecher'] },
+    { text: TX('Sechs neue Pets mit eigener Fähigkeit: Grablicht, Tiefenschlund, Nullbit, Kesselherz, Klingengeist und Mahnstein.'), wohin: 'spielen' },
+    { text: TX('Vier Gegner sehen neu aus: Lichtwürger, Fluchträger, Zwölfschlag und Knellmaul.'), wohin: 'spielen' },
+    { text: TX('Klinge und Strahl sind überarbeitet: scharfe weisse Schneide und ein ruhiger heller Strahl mit Funken am Ende.'), wohin: 'spielen' },
+  ] },
+  { v: '6.41.2', datum: '31.12.2026', punkte: [
+    { text: TX('Die Maschinen drehen auch mit «Weniger Bewegung» und bei wenig Bildern pro Sekunde wieder im vollen Tempo, und danach kommt immer der Auftritt der Figur.'), wohin: 'spielen' },
+    { text: TX('Auch Ritas Würfe laufen wieder ganz ab.'), wohin: 'spielen' },
+  ] },
+  { v: '6.41.1', datum: '30.12.2026', punkte: [
+    { text: TX('Der Abstieg ist neu eingestellt: Die ersten Wächter sind fairer, die Tiefe ist gefährlicher, tiefere Läden sind teurer und das Schuldhaus zahlt weniger.'), wohin: 'spielen' },
+  ] },
+  { v: '6.41', datum: '30.12.2026', punkte: [
+    { text: TX('Der Abstieg: Das Feuer ist neu gemalt, beim Wächter siehst du viel mehr, und du kannst eine abgebrochene Runde fortsetzen.'), wohin: 'spielen' },
+    { text: TX('Der Abstieg: Seltenes in der Tiefe. Zehn Relikte, drei seltene Orte (Grabräuber, Altar der Häutung, Glasbrunnen), ein goldenes Tor zur Gruft und verfluchte Kammern mit doppeltem Glas.'), wohin: 'spielen' },
+    { text: TX('Deine Begleiter sind jetzt in allen Modi zu sehen.'), wohin: 'spielen' },
+    { text: TX('Sechs Waffen haben neue Animationen.'), wohin: 'spielen' },
+    { text: TX('Die Waffe Drachenatem ist neu gezeichnet: Ein Drache speit lebendiges Feuer.'), wohin: 'spielen' },
+    { text: TX('Der Laser vom Ultra-Zitrorex ist neu. Beim grossen Angriff von Kaldur-Ix ist die Linie in der roten Fläche weg.'), wohin: 'spielen' },
+    { text: TX('Das Pet Falzfang sieht neu aus.'), wohin: 'spielen' },
+    { text: TX('Rita Riskant hat wieder ihren alten Auftritt.'), wohin: 'spielen' },
+  ] },
+  { v: '6.40.2', datum: '30.12.2026', punkte: [
+    { text: TX('Der Abstieg: Die Tafeln an den Toren sind viel kleiner und verdecken nichts mehr (antippen zeigt alles), die Tore stehen immer in der Bildmitte, und deine Helfer bleiben neben deiner Figur statt dahinter.'), wohin: 'spielen' },
+  ] },
+  { v: '6.40.1', datum: '30.12.2026', punkte: [
+    { text: TX('Abstieg: Die Tore sagen klarer, was du bekommst.'), wohin: 'spielen' },
+  ] },
+  { v: '6.40', datum: '30.12.2026', punkte: [
+    { text: TX('Der Abstieg (weiter ein Prototyp): Die Tore sagen jetzt klar, was du bekommst, und beim ersten Mal wird dir alles erklärt.'), wohin: 'spielen' },
+    { text: TX('Das Feuer im Abstieg brennt jetzt in der Mitte und sieht neu aus. Beschütz es!'), wohin: 'spielen' },
+    { text: TX('Tiefenglas ist eine neue Währung nur für den Abstieg. Damit kaufst du in Molls Laden ein.'), wohin: 'spielen' },
+    { text: TX('Neue Stopps: Im Casino «Schuldhaus» kannst du wetten, im «Lager der Gefallenen» holst du Helfer, die mitkämpfen.'), wohin: 'spielen' },
+  ] },
+  { v: '6.39.1', datum: '29.12.2026', punkte: [
+    { text: TX('Die alten Öffnungs- und Maschinen-Animationen beim Ziehen sind zurück.'), wohin: 'spielen' },
+  ] },
+  { v: '6.39', datum: '29.12.2026', punkte: [
+    { text: TX('35 Figuren haben einen neuen eigenen Auftritt ganz ohne Text. Du siehst ihn beim Ziehen.'), wohin: 'spielen' },
+    { text: TX('Der Abstieg (weiter ein Prototyp): Jetzt mit eigenen Gegnern und einem End-Wächter in Kammer 30. Die Tore sind ausgeglichen.'), wohin: 'spielen' },
+    { text: TX('Kleinigkeiten verbessert.'), wohin: 'spielen' },
+  ] },
+  { v: '6.38', datum: '29.12.2026', punkte: [
+    { text: TX('Neue Enthüllungen beim Ziehen: Jede Seltenheit hat jetzt ihre eigene Animation ohne Text, und der 10er-Zug ist viel schneller.'), wohin: 'spielen' },
+    { text: TX('Neuer Modus (Prototyp): Der Abstieg. 30 Kammern tief, und nach jeder wählst du ein Tor: Trägst du den Fluch selbst, oder bekommt ihn der nächste Wächter?'), wohin: 'spielen' },
+    { text: TX('Neue Arena «Cybercore»: Leuchtende Bahnen machen dich und die Gegner schneller. Wird eine rot, locke die Gegner in den Stromstoss.'), wohin: 'spielen' },
+    { text: TX('Neue Arena «Kesselwerk»: Der Boden ist ein Getriebe, das dich mitdreht. Locke Gegner zwischen die Zähne und pass auf den Dampf auf.'), wohin: 'spielen' },
+  ] },
+  { v: '6.37.2', datum: '28.12.2026', punkte: [
+    { text: TX('Neue Spieler ziehen mit ihren 3 Start-Tickets garantiert eine legendäre Figur.'), wohin: 'spielen' },
+  ] },
+  { v: '6.37.1', datum: '28.12.2026', punkte: [
+    { text: TX('Space-Leutnant: Seine Sonne prallt jetzt am Bildrand ab und kommt von selbst zu ihm zurück. Ausserdem macht er mehr Schaden.'), figuren: ['spaceleutnant'] },
+  ] },
+  { v: '6.37', datum: '28.12.2026', punkte: [
+    { text: TX('Neuer Boss: Szorvane, der Weltenschneider (ab Welt 4 und im Boss-Rush). Er zerschneidet das Kampffeld: Ein Riss teilt die Arena, zwei Brücken bleiben. Ränder brechen ab und kommen wieder. Lock ihn auf seine eigene Schnittlinie – dann ist er offen.'), wohin: 'spielen' },
+  ] },
+  { v: '6.36.1', datum: '28.12.2026', punkte: [
+    { text: TX('Smokey stärker: Er wirft jetzt zwei schnelle Nadeln, die ihr Ziel suchen. Eine rote Naht verbindet bis zu fünf Getroffene und zurrt dann fest – alle nehmen Schaden. Sein Faden am Boden reisst bei Treffern nicht mehr.'), figuren: ['smokey'] },
+    { text: TX('Karmorion stärker: Er schlägt fast doppelt so schnell und breiter. Jeder Treffer füllt den Mond. Neu: Biss aufs Ziel und Blutrausch nach dem Gebrüll.'), figuren: ['loewe_blut'] },
+  ] },
+  { v: '6.36', datum: '28.12.2026', punkte: [
+    { text: TX('Vier neue Bosse (jetzt 21):'), wohin: 'spielen' },
+    { text: TX('Harrunt, der Hundertmal Erschlagene: schnell und hart. Zerschlag seine geworfenen Klingen.'), wohin: 'spielen' },
+    { text: TX('Veyrak, der Letzte Fechter: Bleib in der hellen Lücke. Steckt seine Klinge, ist er offen.'), wohin: 'spielen' },
+    { text: TX('Murgrund, der Bodenfresser: Er verschlingt Gegner und Beute. Lock ihn durch einen Grabstein.'), wohin: 'spielen' },
+    { text: TX('Grumvald, der Beutefresser: Was in seinem Bauch liegt, ist sein nächster Angriff.'), wohin: 'spielen' },
+    { text: TX('Neue Figur Jorunn Siebenstock (Episch): Besiegte Gegner geben Bewohner frei, die Stockwerke auf ihren Rücken bauen, bis sieben. Zwei Wege: Festung oder Gasthaus.'), figuren: ['bergoma'] },
+    { text: TX('Bosse: Ein angesagter Angriff wird beim Phasenwechsel zu Ende geführt. Spätere Phasen sehen stärker aus.'), wohin: 'spielen' },
+    { text: TX('Boss-Schilde gibt es neu in drei Arten: Leben, Treffer-Platten und Stufen. Manche Bosse passen den Schild an deinen Schaden an.'), wohin: 'spielen' },
+    { text: TX('Boss-Rush: neue Reihenfolge von leicht nach schwer. Späte Bosse warnen etwas kürzer. «Beute mitnehmen» fragt zuerst nach. Die Boss-Leiste ist aufgeräumt.'), wohin: 'spielen' },
+    { text: TX('Auto-Play: neues Menü «Regeln» (Zahnrad). Waffen sperren, Karten bevorzugen oder nie nehmen, wählen was passiert, wenn alles voll ist, Rita riskiert auf Wunsch immer. Auto gibt volle Waffen nicht mehr her.'), wohin: 'spielen' },
+    { text: TX('Mini-Ichs: auf höchster Stufe zusammen rund 3,5-mal dein Schaden (vorher deutlich mehr).'), wohin: 'spielen' },
+    { text: TX('Don Pünktlich ist stärker: Die Kuckucksuhr verbessert jetzt auch Schaden und Grösse seiner Angriffe. Die Kuckucke sind grösser und treffen härter.'), figuren: ['uhrritter'] },
+    { text: TX('Damar Zwielicht: «Vorhang auf» verdunkelt nicht mehr den Bildschirm. Puppen hängen kurz an einem Faden. Klarere Texte.'), figuren: ['schattenspieler'] },
+    { text: TX('Midas: Aufgesammeltes Gold heilt ihn ein wenig.'), figuren: ['midas'] },
+    { text: TX('Die Boss-Krone behält ihren Wert, wenn du eine Runde fortsetzt. Auch die Zähler von Sparschwein und Serien-Trommel zählen wieder richtig.'), wohin: 'spielen' },
+    { text: TX('Querformat: Kartenwahl und Menüs passen jetzt aufs breite Bild.'), wohin: 'spielen' },
+    { text: TX('Der Ton kommt nach einem Unterbruch (zum Beispiel Video nebenbei) beim nächsten Tippen zurück.'), wohin: 'spielen' },
+  ] },
+  { v: '6.35', datum: '28.12.2026', punkte: [
+    { text: TX('Bosse halten länger durch: Acht Bosse schützen sich jetzt zeitweise.'), wohin: 'spielen' },
+    { text: TX('Ausweich-Phase (Orrun, Das Namenlose, Zyrr-Kaal, Riesentruhe): Beim Phasenwechsel ist der Boss kurz unverwundbar – jetzt heisst es ausweichen.'), wohin: 'spielen' },
+    { text: TX('Schild (Vhal-Om, Kaldur-Ix, Morr-Dun, Ozmerok, Riesentruhe): Ein Schild fängt den Schaden ab. Zerschlägst du ihn, nimmt der Boss 2,5 s doppelten Schaden.'), wohin: 'spielen' },
+    { text: TX('Höchstens 20 s Schutz je Kampf. Deine Figuren sind gleich stark.'), wohin: 'spielen' },
+  ] },
+  { v: '6.34.3', datum: '28.12.2026', punkte: [
+    { text: TX('Mullrich und Nebeline: Obelisken und Wagen stehen wieder ruhig und in fester Grösse (sie wackelten, wenn vergrösserte Gegner in der Nähe waren).'), figuren: ['mumie', 'schaffnerin'] },
+  ] },
+  { v: '6.34.2', datum: '28.12.2026', punkte: [
+    { text: TX('Mini-Ichs: 30 % weniger Schaden, sonst gleich.'), wohin: 'spielen' },
+    { text: TX('Querschläger neu: Dein Geschoss prallt selbst zum nächsten Gegner weiter. Erster Treffer voller Schaden, dann 75, 56, 42 %. Münzen prallen schwächer ab. Explosive Geschosse knallen beim ersten und beim letzten Treffer.'), wohin: 'spielen' },
+    { text: TX('Leonora: Der Joystick lenkt jetzt ihren Sprung (Richtung und Weite), eine Pfote am Boden zeigt den Landeplatz. Wer will, stellt auf Auto.'), figuren: ['loewe'] },
+  ] },
+  { v: '6.34.1', datum: '27.12.2026', punkte: [
+    { text: TX('Brockhard: Felsbrocken decken bei viel Fläche nicht mehr den ganzen Bildschirm zu (liegen gebliebene Brocken verschwinden, grosse Brocken sind durchsichtig). Gleich stark wie vorher.'), figuren: ['steingolem'] },
+  ] },
+  { v: '6.34', datum: '27.12.2026', punkte: [
+    { text: TX('Drei neue Bosse ab Welt 4 und im Boss-Rush, jeder mit eigener Musik.'), wohin: 'spielen' },
+    { text: TX('Ozmerok, der Truhenhändler: Er spielt Hütchenspiel mit Truhen. In Phase 3 ist er selbst die grösste Truhe.'), wohin: 'spielen' },
+    { text: TX('Ulgh-Serevai, der Lochgänger: Er reisst schwarze Löcher auf. Der Lichtfaden zeigt, wo er auftaucht.'), wohin: 'spielen' },
+    { text: TX('Mareth, Herrin der Glut: Ein Flammen-Löwe schützt sie. Verfehlen seine Pranken, ist sie offen.'), wohin: 'spielen' },
+  ] },
+  { v: '6.33', datum: '27.12.2026', punkte: [
+    { text: TX('Neue Musik: Jeder Boss hat jetzt sein eigenes Stück, das mit jeder Phase voller und schneller wird. Jede Welt klingt eigen, und die Grosse Karte und die Pause im Boss-Rush haben eigene Musik.'), wohin: 'spielen' },
+  ] },
+  { v: '6.32', datum: '27.12.2026', punkte: [
+    { text: TX('Ysmerel ist neu gestaltet: vier frei schwebende Krallen mit Laser-Nägeln statt Händen, dahinter Flügel aus Metall-Splittern und Neon. In Phase 2 legen die Flügel ein Laser-Gitter über die Karte.'), wohin: 'spielen' },
+    { text: TX('Ysmerel ist jetzt einer der späten Bosse: mehr Leben, härtere Treffer, weiter hinten im Boss-Rush.'), wohin: 'spielen' },
+    { text: TX('Updates laden jetzt im Hintergrund und stören nicht mehr beim Spielen. Beim Start siehst du einen Lade-Schirm statt einer halbleeren Seite.'), wohin: 'spielen' },
+    { text: TX('Barr-Tuun überarbeitet: Sein Schlag landet jetzt genau auf der Anzeige, er wartet weniger zwischen den Angriffen, und ab Phase 2 schliesst er mit dem Riesenschlüssel ein Tor auf. Zerschlage das Schloss, dann ist er offen.'), wohin: 'spielen' },
+  ] },
+  { v: '6.31', datum: '27.12.2026', punkte: [
+    { text: TX('Neuer Boss: Gharrok, der Kopflose Henker. Er schwingt seinen eigenen Kopf an der Kette. Sein Leib ist blind: Er trifft dich nur, wenn dich der grüne Blick des Kopfs erfasst. Bleib hinter dem Kopf, dann ist er danach offen.'), wohin: 'spielen' },
+    { text: TX('Gharrok kommt ab Welt 4 und im Boss-Rush.'), wohin: 'spielen' },
+  ] },
+  { v: '6.30', datum: '27.12.2026', punkte: [
+    { text: TX('Neue Figur: Damar Zwielicht (Ultra rare). Ein Puppenspieler mit Laterne. Sein Riesenschatten schlägt mit, und reihum kämpfen Schatten-Puppen für ihn: Torwächter, Greifhand, Schere, Krähen und Stiefel. Volles Lampenöl löst das Finale aus.'), figuren: ['schattenspieler'] },
+  ] },
+  { v: '6.29.1', datum: '27.12.2026', punkte: [
+    { text: TX('Götterwaffen sind stärker: Schon Stufe 1 ist jetzt etwa so stark wie eine voll ausgebaute normale Waffe, auf Max klar stärker. Gibst du eine volle Waffe her, startet die Götterwaffe auf Stufe 2.'), wohin: 'spielen' },
+    { text: TX('Götterwaffen sagen jetzt klar, was sie tun: mit Schaden, Takt und Schaden pro Sekunde.'), wohin: 'spielen' },
+  ] },
+  { v: '6.29', datum: '27.12.2026', punkte: [
+    { text: TX('Neue Figur: Mullrich, der Abgewickelte (Legendär). Sein Verband kreist um ihn und kickt nahe Gegner weg. Mit dem Stab lässt er Obelisken wachsen. Stehen drei, wird daraus eine Pyramide, und alle darin kämpfen kurz als Mumien für dich.'), figuren: ['mumie'] },
+    { text: TX('Neue Figur: Nebeline Pfiff (Ultra rare). Ihr Geisterzug fährt genau deine Laufspur nach und überfährt alles. Gelochte Gegner steigen ein: Jeder Fahrgast gibt einen Wagen mehr.'), figuren: ['schaffnerin'] },
+  ] },
+  { v: '6.28', datum: '27.12.2026', punkte: [
+    { text: TX('Neue Figur: Kegel-Knut (Selten). Ein Skelett, das mit dem eigenen Schädel kegelt. Der Schädel rollt durch die Gegner und im Bogen zurück. 10 Treffer geben einen STRIKE.'), figuren: ['kegler'] },
+  ] },
+  { v: '6.27', datum: '27.12.2026', punkte: [
+    { text: TX('Neuer Boss: Barr-Tuun, der letzte Schliesser. Ein eiserner Torwächter, der als Statue erwacht. Vorne ist er gepanzert. Steckt sein Riesenschlüssel im Boden, ist er offen. Triff ihn dann oder von hinten.'), wohin: 'spielen' },
+    { text: TX('Barr-Tuun kommt ab Welt 4 und im Boss-Rush.'), wohin: 'spielen' },
+  ] },
+  { v: '6.26', datum: '27.12.2026', punkte: [
+    { text: TX('Neuer Boss: Ysmerel, die Zerlegte. Ein Roboter, der vier getrennte Hände steuert. Am Anfang fliegen zwei frei und zwei schiessen Laser, später kommen alle, und eine greift zur Klinge.'), wohin: 'spielen' },
+    { text: TX('Ysmerel kommt ab Welt 4 und im Boss-Rush. Zerstöre ihre Hände: Dann fehlen ihr Angriffe, und ihr Kern nimmt vollen Schaden.'), wohin: 'spielen' },
+  ] },
+  { v: '6.25.10', datum: '27.12.2026', punkte: [
+    { text: TX('Neu: Du kannst die Ultra-Form einer Figur ausschalten. Der Schalter ist im Figuren-Fenster unter der Level-Leiste. Dann spielt die Figur in ihrer normalen Form.'), wohin: 'spielen' },
+  ] },
+  { v: '6.25.9', datum: '27.12.2026', punkte: [
+    { text: TX('Doktor Wumms: Die Pillen heissen jetzt Streubomben und sehen auch so aus. Die Überdosis heisst jetzt Volle Ladung.'), figuren: ['titan_bombe'] },
+  ] },
+  { v: '6.25.8', datum: '26.12.2026', punkte: [
+    { text: TX('Doktor Wumms: Seine Streubomben suchen jetzt Gegner, sind gut zu sehen und laden die Volle Ladung auf. Die nächste Rakete wird dann stärker und grösser. Der Zähler steht unten links.'), figuren: ['titan_bombe'] },
+    { text: TX('Doktor Wumms wählt am Anfang der Runde einen Weg: Streupackung (viele Sprengköpfe, gut gegen Horden) oder Hammerdosis (seltener, aber viel härter, gut gegen Bosse).'), figuren: ['titan_bombe'] },
+  ] },
+  { v: '6.25.7', datum: '26.12.2026', punkte: [
+    { text: TX('Kaldur-Ix: Seine Stachelwellen in Phase 3 kommen nicht mehr übereinander. Zwischen zwei Wellen bleibt kurz Zeit zum Ausweichen. Die einzelne Welle ist gleich stark wie vorher.'), wohin: 'spielen' },
+  ] },
+  { v: '6.25.6', datum: '26.12.2026', punkte: [
+    { text: TX('Mandarine und Oruga zeigen unten links ihre Stufe und wie weit es bis zur nächsten ist.'), figuren: ['mandarine', 'orangor'] },
+  ] },
+  { v: '6.25.5', datum: '26.12.2026', punkte: [
+    { text: TX('Brodelbrock wirft jetzt Lava-Brocken. Wo sie landen, bleibt brennende Lava liegen. Karten für Fläche, Feuer und mehr Geschosse machen sie grösser, heisser und zahlreicher.'), figuren: ['magmakoloss'] },
+  ] },
+  { v: '6.25.4', datum: '26.12.2026', punkte: [
+    { text: TX('Deine Figur bekommt nach der Runde viel mehr Figuren-XP: für besiegte Gegner, für Elite-Gegner und ein grosses Extra für jeden Boss, auch im Boss-Rush.'), wohin: 'spielen' },
+    { text: TX('XP-Traits wie Sternenlicht und Einzelstücke geben jetzt auch mehr Figuren-XP.'), wohin: 'spielen' },
+  ] },
+  { v: '6.25.3', datum: '26.12.2026', punkte: [
+    { text: TX('Moorhild: Unten links steht jetzt, wie viele Zombies du gerade hast.'), figuren: ['hexe'] },
+  ] },
+  { v: '6.25.2', datum: '26.12.2026', punkte: [
+    { text: TX('Zitrorex: Schwanz zeigt jetzt richtig nach hinten, der Säurestrahl kommt sauber aus dem Maul, und alle Angriffe sind grösser und stärker.'), figuren: ['frucht_zitrone'] },
+  ] },
+  { v: '6.25.1', datum: '26.12.2026', punkte: [
+    { text: TX('Grosse Ultra-Formen sammeln Münzen und XP-Orbs aus grösserer Entfernung ein.'), wohin: 'spielen' },
+  ] },
+  { v: '6.25', datum: '25.12.2026', punkte: [
+    { text: TX('Neuer Boss ab Welt 4: Aion-Thul, der Stundenlose. Ein uralter Zeitgott, der die Zeit zurückdreht und sich heilt. Zerstöre seine Siegel: Solange eines steht, kehrt er sogar aus dem Tod zurück'), wohin: 'spielen' },
+    { text: TX('Neuer Boss, einer der letzten: Vitressa, die Spiegelkönigin. Sie schickt ein dunkles Spiegelbild deiner Figur gegen dich. Bei halbem Leben zerbricht der Boden und du fällst in ihre Spiegeldimension'), wohin: 'spielen' },
+  ] },
+  { v: '6.24', datum: '25.12.2026', punkte: [
+    { text: TX('Feuer und Gift ticken jetzt alle halbe Sekunde und stapeln sich: Mehr Quellen und höhere Stufen bedeuten mehr Stapel, bis zu acht. Sie wirken auch gegen starke Gegner. Der Feuerschweif des Glut-Hammers ist neu gezeichnet'), wohin: 'spielen' },
+    { text: TX('Götterwaffen kannst du jetzt in jeder Kiste und Level-Wahl aufleveln, nicht nur nach einem Boss'), wohin: 'spielen' },
+    { text: TX('Neu in jeder Wahl: der Knopf Schaden zeigt dir, welche Waffe wie viel Schaden macht. Beim Überleveln kannst du mit Rerolls neu würfeln'), wohin: 'spielen' },
+    { text: TX('Das Figuren-Fenster zeigt eine Leiste von Level 1 bis 20 mit den wichtigen Meilensteinen. Am Ende wartet die Ultra-Form als Schatten, bis du Level 20 erreichst'), wohin: 'spielen' },
+    { text: TX('Shiny-Chance neu: 1 zu 2000. Bei Figuren auf Level 20: 1 zu 1000'), wohin: 'spielen' },
+    { text: TX('Moorhild wächst mit der Runde: bis zu 24 Zombies, ab Runden-Level 20 beginnt die Mitternacht mit sechs Zombies pro Ruf und einem Riesen. Infizierte Gegner nehmen mehr Schaden. Ihren Weg wählst du gleich bei der ersten Karte, der andere ist dann gesperrt'), figuren: ['hexe'] },
+    { text: TX('Kommt ein Update mitten in einer Runde oder schliesst du die App aus Versehen, fragt das Spiel danach: Runde fortsetzen? Du machst am Anfang der Welle oder des Bosses weiter, mit allen Karten'), wohin: 'spielen' },
+  ] },
+  { v: '6.23', datum: '25.12.2026', punkte: [
+    { text: TX('Neu: XP fällt als blaue Orbs. Sie fliegen zu dir, sobald du nah genug bist, und der Münzmagnet zieht sie von weiter her an. Liegen viele herum, verschmelzen sie zu grösseren'), wohin: 'spielen' },
+    { text: TX('Phönix Ignara ist viel stärker und kann wiedergeboren werden: Stirbt sie, verbrennt sie zu Asche und steht mit einer Feuerexplosion wieder auf. Die Glut dafür lädt sich durch besiegte Gegner neu auf, die Feder über ihrem Kopf zeigt den Stand'), figuren: ['phoenix'] },
+    { text: TX('Bei grossen Ultra-Formen zoomt die Arena am Handy weiter raus, damit du mehr vom Feld siehst'), wohin: 'spielen' },
+  ] },
+  { v: '6.22.2', datum: '25.12.2026', punkte: [
+    { text: TX('Noctharion ist viel stärker: Sein Schattenbiss erledigt normale Gegner mit einem Biss, auch in späten Wellen. Elite-Gegner verlieren pro Biss ein Drittel ihres Lebens, Bosse nehmen hohen festen Schaden'), figuren: ['loewe_evil'] },
+  ] },
+  { v: '6.22.1', datum: '25.12.2026', punkte: [
+    { text: TX('Morr-Duns Golems sind kleiner, damit du im Kampf mehr siehst. Stehen sie länger als fünf Sekunden, werden sie spröde und zerbrechen schneller'), wohin: 'spielen' },
+  ] },
+  { v: '6.22', datum: '25.12.2026', punkte: [
+    { text: TX('Neue Ultra-Form für die Zitrone ab Level 20: Zitrorex, der Zitronenkönig. Er verschiesst Zitronenschnitze nach allen Seiten, brüllt die Meute weg und fegt mit dem Säurestrahl rundum'), figuren: ['frucht_zitrone'] },
+    { text: TX('Neue Ultra-Form für Donnerkeil ab Level 20: Nachtkeil. Ein schwarzer Delta-Jet mit Lenkraketen und Nachbrenner. Im Überflug rast er dreimal quer über die Meute'), figuren: ['jet'] },
+    { text: TX('Neue Ultra-Form für Abyssor ab Level 20: der Tiefenrichter. Seine Blitzharpune nagelt Gegner fest, dann rollt eine Welle darüber. Im Gericht der Tiefe fallen 16 Harpunen vom Himmel'), figuren: ['sturmwal'] },
+    { text: TX('Behoben: Nach der letzten Ultra-Proberunde zeigte die Auswahl die Figur weiter in Ultra-Form. Verbrauchte Proberunden kommen auch nicht mehr zurück'), wohin: 'spielen' },
+    { text: TX('Neue Ultra-Form für den Uhrritter ab Level 20: Don Mitternacht, der Stundenschnitter. Seine Zeiger-Sense drückt Gegnern Stunden auf, beim sechsten Schlag steht die Zeit und alle Markierten trifft es zugleich. Im Super schlägt es zwölf'), figuren: ['uhrritter'] },
+    { text: TX('Neu: Moorhild (Episch). Die Totenbeschwörerin ruft immer vier Moorleichen auf einmal. Ihr Moorfeuer explodiert und kann Gegner infizieren, Infizierte stehen als Zombies für sie auf'), figuren: ['hexe'] },
+    { text: TX('Moorhilds Upgrade hat zwei Wege, du wählst einen pro Runde: Moorseuche für mehr Infektion und schnelleres Rufen, oder Grabhorde für stärkere Zombies bis zum Riesen'), figuren: ['hexe'] },
+  ] },
+  { v: '6.21', datum: '25.12.2026', punkte: [
+    { text: TX('Neu: Rita Riskant (Legendär). Sie wirft drei Spielkarten im Fächer, die durch viele Gegner fliegen. Je mehr Münzen du in der Runde hast, desto härter treffen sie'), figuren: ['zocker'] },
+    { text: TX('Mit Rita kannst du bei jeder Karte und jeder Kiste auf Riskieren tippen: Münzwurf, Glücksrad oder Würfelbecher entscheiden, ob du die Karte doppelt bekommst oder nichts. Dein Glück hebt die Chance'), figuren: ['zocker'] },
+    { text: TX('Nach drei Nieten in Folge bietet Rita ein All-in an: Setz drei deiner Karten. Gewinnst du, kommt das Verlorene zurück und die Einsätze steigen. Verlierst du, sinken sie um eine Stufe'), figuren: ['zocker'] },
+  ] },
+  { v: '6.20', datum: '25.12.2026', punkte: [
+    { text: TX('Alle Bosse haben jetzt drei Phasen: Bei zwei Dritteln und einem Drittel Leben werden sie wilder, ihre Angriffe kommen als Serie kurz nacheinander, und in der letzten Phase zeigt jeder einen neuen Angriff'), wohin: 'spielen' },
+    { text: TX('Morr-Dun giesst mehr Golems: bis zu fünf gleichzeitig. Neuer Angriff Ofenatem: Ein Glutstrahl schwenkt durch den angekündigten Fächer, Bronzemauern halten ihn auf. Unter einem Drittel Leben kommt die Weissglut'), wohin: 'spielen' },
+    { text: TX('Mehr Figuren-XP: Jeder besiegte Boss gibt dreimal so viel XP, und du bekommst doppelt so viele freie XP dazu. Das lohnt sich besonders im Boss-Rush'), wohin: 'spielen' },
+    { text: TX('Sonnenherz: Die Lichtsäule vom Zenit reicht am Handy jetzt bis zum Bildrand, und der Brust-Strahl flimmert nicht mehr'), figuren: ['titan_kern'] },
+  ] },
+  { v: '6.19', datum: '25.12.2026', punkte: [
+    { text: TX('Zyrr-Kaal, der Sturmrufer, ist jetzt ein echter Endboss: drei Phasen und Gewittersalven. Mehrere Wellen von Einschlägen kommen kurz nacheinander, such immer die Lücke. In der letzten Phase dreht sich das Donnerrad'), wohin: 'spielen' },
+    { text: TX('Ulmaroth schlägt jetzt aus der Tiefe zu: Überall öffnen sich dunkle Strudel, aus denen Fangarme auftauchen, zuschlagen und wieder abtauchen. Du kannst die Arme treffen. Dazu drei Phasen und der neue Angriff Umzingelt'), wohin: 'spielen' },
+  ] },
+  { v: '6.18', datum: '25.12.2026', punkte: [
+    { text: TX('Neue Ultra-Form für Trupp Vier ab Level 20: Fort Vier. Alle vier sitzen in einer laufenden Festung und schiessen rundum. Bleibt sie stehen, gräbt sie sich ein und feuert doppelt so schnell'), figuren: ['arm_trupp'] },
+    { text: TX('Neue Ultra-Form für den Hund mit Fliege ab Level 20: Goldblitz. Die Fliege wird zum Cape, seine Hiebe springen als Blitz weiter, und im Zickzack-Blitz rast er achtmal durch die Meute und lässt goldene Spuren zurück'), figuren: ['hund_fliege'] },
+    { text: TX('Morgenritter neu gezeichnet: grosser, breiter Brustpanzer und kürzere, kräftige Beine'), figuren: ['ritter'] },
+    { text: TX('Midas ist jetzt eine Statue ganz aus Gold, mit glühenden Augen und grosser Goldhand. In der Sammlung sitzt er auf seinem Löwenthron'), figuren: ['midas'] },
+  ] },
+  { v: '6.17.1', datum: '25.12.2026', punkte: [
+    { text: TX('Orugas Ultra-Form zeigt jetzt jede Stufe: Glut, Lohe und Feuersäule, die Aura wird immer grösser. Im weissen Kampfmodus zieht sie sich zusammen und er glüht ruhig und weiss'), figuren: ['orangor'] },
+  ] },
+  { v: '6.17', datum: '25.12.2026', punkte: [
+    { text: TX('Neuer Modus Boss-Rush: Alle Bosse kommen nacheinander, ohne normale Wellen. Du findest ihn als Knopf unter der Grossen Karte'), wohin: 'spielen' },
+    { text: TX('Im Boss-Rush gibt es nach jedem Boss Beute, zwei Level und Heilung. Nach dem letzten Boss geht es mit stärkeren Bossen weiter. Dein Rekord zählt die besiegten Bosse'), wohin: 'spielen' },
+  ] },
+  { v: '6.16', datum: '25.12.2026', punkte: [
+    { text: TX('Morr-Dun, der Glockengiesser, ist viel gefährlicher: Neuer Angriff Golemguss. Er giesst Bronze in eine Gussform, daraus steigt ein Bronze-Golem mit eigenem Lebensbalken'), wohin: 'spielen' },
+    { text: TX('Zerbricht ein Golem, springen vier bis fünf schnelle Brocken heraus. Dazu mehr Schallringe, mehr Kettenfäuste und kürzere Pausen'), wohin: 'spielen' },
+  ] },
+  { v: '6.15.1', datum: '25.12.2026', punkte: [
+    { text: TX('Dösodon heilt sich jetzt im Schlaf, je tiefer er schläft, desto mehr. Er ist schneller ausgeschlafen und schlägt öfter zu'), figuren: ['urdino'] },
+  ] },
+  { v: '6.15', datum: '25.12.2026', punkte: [
+    { text: TX('Das Spiel läuft flüssiger: Das Malen jedes Bildes kostet rund 10 bis 20 Prozent weniger'), wohin: 'spielen' },
+    { text: TX('Neu: Stromsparmodus in den Einstellungen. 30 Bilder pro Sekunde, weniger Effekte und eine gröbere Welt. Das schont den Akku, das Spieltempo bleibt gleich'), wohin: 'spielen' },
+    { text: TX('Psyron ist deutlich stärker: mehr Schaden, schnellere Würfe, grösserer Aufprall und mehr Splitter'), figuren: ['psyra'] },
+  ] },
+  { v: '6.14', datum: '25.12.2026', punkte: [
+    { text: TX('Neu: Die Grosse Karte. Viermal so gross wie eine Welt, mit vier Zonen: Kesselmoor, Wok-Hafen, Vulkanpass und Glutmine. Du findest sie als goldenen Knopf unter den Welten'), wohin: 'spielen' },
+    { text: TX('Auf der Grossen Karte kommt in der Boss-Welle der Boss der Zone, in der du gerade stehst. Verteilt liegen acht Truhen, die Minikarte zeigt sie dir'), wohin: 'spielen' },
+  ] },
+  { v: '6.13', datum: '25.12.2026', punkte: [
+    { text: TX('Neuer Boss ab Welt 4: Zyrr-Kaal, der Sturmrufer. Eine gefiederte Himmelsschlange mit Blitzkrone. Versteck dich hinter ihren Federn, lauf ins Auge des Sturms und schlag zu, wenn sie nach dem Sturzflug am Boden liegt'), wohin: 'spielen' },
+    { text: TX('Neuer Boss ab Welt 4: Morr-Dun, der Glockengiesser. Lauf durch die Lücken im Schall, versteck dich hinter seinen Bronzemauern und triff den Ofen, wenn die Glocke reisst'), wohin: 'spielen' },
+    { text: TX('Neu: Midas der Vergolder (Legendär). Seine goldene Hand macht Gegner zu Statuen, die zerspringen und die Nächsten vergolden. Sein Goldener Boden vergoldet alles um ihn herum'), figuren: ['midas'] },
+    { text: TX('Morgenritter sieht ganz neu aus: grosser Paladin mit Flügelhelm, Turmschild, riesigem Lichtschwert und Lichtflügeln'), figuren: ['ritter'] },
+    { text: TX('Ulmaroth hat neue Fangarme: Sie wachsen aus seinem Körper, holen sichtbar aus und schlagen von dort zu. Neuer Angriff Tiefensog: Er zieht dich heran, lauf mit der Lücke zwischen den Armen und dann schnell weg'), wohin: 'spielen' },
+    { text: TX('Eisenkarl ist stärker: mehr Schaden und die Kanone schiesst schneller'), figuren: ['arm_panzer'] },
+  ] },
+  { v: '6.12', datum: '25.12.2026', punkte: [
+    { text: TX('Neu: Deine Figur steigt nach jeder Runde von selbst auf. Dazu gibt es freie XP, die du jeder Figur geben kannst'), wohin: 'spielen' },
+    { text: TX('Überleveln: Ist alles auf Max, gibt jede Kiste und jedes Level trotzdem eine Wahl: mehr Leben, Münzen oder ein zufälliger Wert einer deiner Waffen steigt'), wohin: 'spielen' },
+    { text: TX('Kleine Marken wie +3 zeigen in der Pause, welche Waffen überlevelt sind'), wohin: 'spielen' },
+    { text: TX('Die Musik ist jetzt fröhlicher und voller: neue Melodien für Menü, Welten und Bosse'), wohin: 'spielen' },
+  ] },
+  { v: '6.11.1', datum: '25.12.2026', punkte: [
+    { text: TX('Neu: Hintergrundmusik! Klassischer 8-Bit-Sound mit eigenem Stück für jede Welt, für die Bosse und fürs Menü. Je weiter du kommst, desto voller klingt es'), wohin: 'spielen' },
+    { text: TX('Musik und ihre Lautstärke stellst du im Account oder in der Pause ein, getrennt vom Ton'), wohin: 'spielen' },
+  ] },
+  { v: '6.11', datum: '25.12.2026', punkte: [
+    { text: TX('Neu: Ultra-Formen! Schau dir die Vorstellung an und probier jede der vier einmal gratis aus'), wohin: 'spielen' },
+    { text: TX('Die Vorstellung findest du jederzeit wieder oben im Change-Log'), wohin: 'spielen' },
+  ] },
+  { v: '6.10.5', datum: '25.12.2026', punkte: [
+    { text: TX('Erzmagier Merloth hat eine Ultra-Form: der Himmelsweber. Seine Sterne spalten sich und weben Sternbilder, verbundene Gegner teilen den Schaden. Super: Der Himmel fällt, am Schluss kommt ein schwarzes Loch'), figuren: ['magier'] },
+  ] },
+  { v: '6.10.4', datum: '25.12.2026', punkte: [
+    { text: TX('Klingenfürst und Klingenkaiser: Die fliegenden Klingen starten sofort mit dem Hieb'), figuren: ['titan_schwert'] },
+    { text: TX('Proberunden mit Ultra-Formen zahlen höchstens 2000 Münzen'), wohin: 'spielen' },
+  ] },
+  { v: '6.10.3', datum: '25.12.2026', punkte: [
+    { text: TX('Zebranor ist viel stärker: mehr Schaden, schnellere Posen, der Glanz ist schneller voll, und auch die Pose im Laufen trifft härter'), figuren: ['poser'] },
+  ] },
+  { v: '6.10.2', datum: '25.12.2026', punkte: [
+    { text: TX('Neuer Geschenk-Code: Probier jede Ultra-Form zweimal aus, auch ohne Level 20'), wohin: 'spielen' },
+  ] },
+  { v: '6.10.1', datum: '25.12.2026', punkte: [
+    { text: TX('Orangor heisst jetzt Oruga'), figuren: ['orangor'] },
+  ] },
+  { v: '6.10', datum: '25.12.2026', punkte: [
+    { text: TX('Neu: Figuren-XP statt DP. Spiel mit einer Figur und drück «Level Up», bis Level 20. Level geben auch mehr Klingen, Fläche und HP. Deine DP und alten Level zählen weiter'), wohin: 'spielen' },
+    { text: TX('Pause: Einstellungen direkt öffnen, ohne die Runde zu verlassen'), wohin: 'spielen' },
+    { text: TX('Pause: alle genauen Werte, jeder Bonus einzeln, Schaden je Waffe'), wohin: 'spielen' },
+    { text: TX('Neu: Lautstärke, Sparmodus und weniger Bewegung'), wohin: 'spielen' },
+    { text: TX('Shinies! Jede gezogene Figur ist mit Chance 1 zu 1024 ein Shiny: neue Farben, Funkeln, eigener Auftritt. Nichts ändert diese Chance'), wohin: 'spielen' },
+    { text: TX('Shinies sind nur ein Skin, die Werte bleiben gleich. An und aus im Figuren-Fenster, Zähler und Filter in der Sammlung'), wohin: 'spielen' },
+    { text: TX('Neu: Sackschwinger Klaus (Legendär). Haut mit dem Geschenksack um sich. Seine Bescherung zieht irgendeine Waffe des Spiels aus dem Sack, mit Glück eine Evolution oder Götterwaffe'), figuren: ['santa'] },
+    { text: TX('Ultra-Form auf Level 20: Glutrick wird zum zweiköpfigen Urdrachen, der Klingenfürst zum Klingenkaiser mit sechs schwebenden Klingen'), figuren: ['drache', 'titan_schwert'] },
+    { text: TX('Ultra-Form auf Level 20: Oruga wird zur Weissglut mit weissen Flammen, Ausweichen und Schlagserien. Ser Eisenwart wird zum Morgenritter, seine normale Form bleibt gleich'), figuren: ['orangor', 'ritter'] },
+    { text: TX('Klingenfürst: Nach dem Hieb fliegen mit höherem Level mehr Klingen los, bis zu fünf'), figuren: ['titan_schwert'] },
+  ] },
+  { v: '6.08', datum: '25.12.2026', punkte: [
+    { text: TX('Neue Figur: Zinnator (Ultra rare). Eine Burg mit Beinen: Der Schild blockt von vorn, der Speer trifft die ganze Linie, und in der Super kommt er mit Knall zurück'), figuren: ['mech_weiss'] },
+    { text: TX('Verrückte Waffen sind viel stärker, schon ab Stufe 1. Glocke mit Nachhall, riesiger Drache, Tentakel schlägt 3er-Kombos, Laser dreht doppelt so schnell, Schild prallt bis zu 16-mal ab, Geschütz feuert schneller'), wohin: 'spielen' },
+    { text: TX('Startbild neu: grössere Figuren in Kampfhaltung, Dino-Mieze und Döner sind zurück'), wohin: 'spielen' },
+    { text: TX('Die Bogenlampe ist jetzt selten statt episch und bleibt in der Arena spielbar'), wohin: 'spielen' },
+  ] },
+  { v: '6.07.3', datum: '25.12.2026', punkte: [
+    { text: TX('Zwei neue Geschenk-Codes zum Einlösen im Account'), wohin: 'spielen' },
+  ] },
+  { v: '6.07.2', datum: '25.12.2026', punkte: [
+    { text: TX('Startbild aufgeräumt: Am Handy ist mehr Platz, der grosse Truhen-Boss und Doktor Wumms sind gut zu sehen, vorne links steht jetzt der Klingenfürst'), wohin: 'spielen' },
+  ] },
+  { v: '6.07.1', datum: '25.12.2026', punkte: [
+    { text: TX('Sanfter Einstieg: In den ersten vier Wellen jeder Welt haben Gegner weniger Leben und machen weniger Schaden'), wohin: 'spielen' },
+    { text: TX('Fast jeder Waffen-Treffer stösst Gegner jetzt ein Stück zurück. Tintos Ohrfeigen und die Tentakel schubsen kräftig von dir weg'), wohin: 'spielen' },
+    { text: TX('Umzingelt? Nach einem Treffer drängt ein Ring die Gegner kurz zurück'), wohin: 'spielen' },
+  ] },
+  { v: '6.07', datum: '25.12.2026', punkte: [
+    { text: TX('Donnerkeil fliegt jetzt richtig: Er dreht sich in Flugrichtung und legt sich in die Kurve'), figuren: ['jet'] },
+    { text: TX('Sein MG schiesst ohne Pause nach vorn, dazu kommen Lenkraketen. Neue Super Donnergeschwader: Fünf Jets bombardieren fünf Streifen um dich herum'), figuren: ['jet'] },
+    { text: TX('Erzmagier Merloth: Jeder Angriff lässt einen Stern fallen, er schiesst schneller und schickt nichts mehr in den Himmel zurück'), figuren: ['magier'] },
+    { text: TX('Seine Sterne hüpfen 1- bis 2-mal zum nächsten Gegner weiter. Neue Super: Sternschnuppen-Nacht mit Riesenstern am Schluss'), figuren: ['magier'] },
+    { text: TX('Kritische Treffer schlagen durch: Das Geschoss fliegt nach einem Krit weiter zum nächsten Gegner'), wohin: 'spielen' },
+    { text: TX('Auto-Play läuft jetzt selbst herum: ziellos und nicht klug, aber du kannst jederzeit übernehmen'), wohin: 'spielen' },
+    { text: TX('Splittersonne ist stärker'), wohin: 'spielen' },
+  ] },
+  { v: '6.06', datum: '25.12.2026', punkte: [
+    { text: TX('Alle 36 Waffen neu gezeichnet: Feuerschweif am Hammer, echte Explosionen, Laser, Raketen, Drachenfeuer und mehr. Höhere Stufen sehen auch stärker aus'), wohin: 'spielen' },
+    { text: TX('Jeder Treffer blitzt mit einem Stern in der Farbe der Waffe'), wohin: 'spielen' },
+    { text: TX('Mehr XP: Je weiter du kommst, desto mehr XP geben Gegner und Bosse. Du levelst schneller, die Gegner bleiben gleich stark'), wohin: 'spielen' },
+    { text: TX('Neu: DP nach jeder Runde. Damit wertest du den Schaden einer Figur auf, bis Level 20. Seltenere Figuren starten auf höherem Level'), wohin: 'spielen' },
+    { text: TX('Neues Item Querschläger: Schüsse springen zum nächsten Gegner weiter, je Stufe einmal. Haut ein Sprung den Gegner um, springt es gratis weiter'), wohin: 'spielen' },
+    { text: TX('Grosse Boss-Kiste: Auslassen geht jetzt immer'), wohin: 'spielen' },
+    { text: TX('Verbannte Waffen tauchen in der Götterkiste nicht mehr auf, grössere Knöpfe im Querformat'), wohin: 'spielen' },
+    { text: TX('Echo: Der Kartentext zeigt jetzt die echte Wirkung'), wohin: 'spielen' },
+  ] },
+  { v: '6.05.5', datum: '25.12.2026', punkte: [
+    { text: TX('Bosse haben einen richtigen Auftritt: Jeder kommt auf seine Art, mit Namen und Lebensleiste'), wohin: 'spielen' },
+    { text: TX('Kein Aufblitzen mehr bei halbem Boss-Leben'), wohin: 'spielen' },
+    { text: TX('Jeder Boss erholt sich anders, und einer gar nicht. Schau hin, was er tut'), wohin: 'spielen' },
+    { text: TX('Bosse kommen in fester Reihenfolge: zuerst die ersten drei, ab Welt 3 die nächsten'), wohin: 'spielen' },
+    { text: TX('Alle Bosse sind jetzt grob verpixelt und passen zum Rest des Spiels'), wohin: 'spielen' },
+    { text: TX('Ishaarun, die Spinne, hat jetzt acht echte Beine: Sie läuft, holt aus, sticht zu und bäumt sich auf'), wohin: 'spielen' },
+    { text: TX('Bosskampf: Treffer am Boss geben jetzt Kombo, Rage und XP, und kleine Gegner kommen dazu'), wohin: 'spielen' },
+    { text: TX('Wer einem Boss-Angriff knapp ausweicht, bekommt etwas Leben'), wohin: 'spielen' },
+    { text: TX('Die Riesentruhe hat weniger Leben'), wohin: 'spielen' },
+    { text: TX('Behoben: Nach einer Runde im Vollbild war die Seite am Handy verschoben'), wohin: 'spielen' },
+  ] },
+  { v: '6.05.4', datum: '25.12.2026', punkte: [
+    { text: TX('Schadenszahlen sind grösser und einmal für alle eingeschaltet. Ausschalten geht in der Pause'), wohin: 'spielen' },
+    { text: TX('Gepanzerte Gegner: Der Panzer schluckt jetzt eine Menge Schaden statt die ersten Treffer. Langsame Figuren mit harten Schlägen kommen wieder durch'), wohin: 'spielen' },
+    { text: TX('Jede Figur hat jetzt mindestens 8 % Krit-Chance'), wohin: 'spielen' },
+    { text: TX('Vampirzahn heilt jetzt 1 / 1.5 / 2 % deines Schadens statt alle paar K.o., auch am Boss'), wohin: 'spielen' },
+    { text: TX('Zitrone: Krit-Chance 16 % statt 13 %. Mandarine: Die Mittelstufe trifft härter'), figuren: ['frucht_zitrone', 'mandarine'] },
+  ] },
+  { v: '6.05.3', datum: '25.12.2026', punkte: [
+    { text: TX('Schwierigkeit fertig eingestellt: Welt 4, 5 und 6 wieder etwas leichter als in 6.05.2'), wohin: 'spielen' },
+  ] },
+  { v: '6.05.2', datum: '25.12.2026', punkte: [
+    { text: TX('Neu: Banane (Episch). Wirft Bananen, die zurückkommen, und Gegner rutschen auf den Schalen aus'), figuren: ['frucht_banane'] },
+    { text: TX('Neu: Ananas (Legendär). Stachelig, schlecht gelaunt, mit Granate'), figuren: ['frucht_ananas'] },
+    { text: TX('Schwierigkeit der Welten neu eingestellt, weil Waffen-Stufen, Evolutionen und das Schlaue Buch dich stärker machen'), wohin: 'spielen' },
+  ] },
+  { v: '6.05.1', datum: '25.12.2026', punkte: [
+    { text: TX('Neue Kollektion: Früchte! Im Team heilen sie dich'), wohin: 'spielen' },
+    { text: TX('Neu: Zitrone (Giga rare). Sauer, fies, und sie hat eine Geheimwaffe: Vitamin C'), figuren: ['frucht_zitrone'] },
+    { text: TX('Neu: Wassermelone (Ultra rare). Spuckt Kerne wie ein MG, rollt alles platt'), figuren: ['frucht_melone'] },
+    { text: TX('Neu: Mandarine (selten). Am Anfang ein Witz, später Mandarinencreme'), figuren: ['mandarine'] },
+    { text: TX('Behoben: Mini-Ich auf Stufe 5 mit Mini-Armee konnte die Runde anhalten'), wohin: 'spielen' },
+    { text: TX('Behoben: Im Account rutschte das Code-Feld kurz nach dem Öffnen weg'), wohin: 'spielen' },
+  ] },
+  { v: '6.05', datum: '25.12.2026', punkte: [
+    { text: TX('Neu: der Fliegen-Hund (episch). Je mehr Gegner, desto wilder kratzt er'), figuren: ['hund_fliege'] },
+    { text: TX('Seine K.o. bringen Spielzeuge: Heilung, Rundum-Hieb, Tempo, Schaden oder Schild. Spezial: Die rote Fliege wird zum Propeller'), figuren: ['hund_fliege'] },
+    { text: TX('Neu: die Bogenlampe (episch). Sieht harmlos aus, schiesst Laser durch ganze Reihen und blendet Gegner. Spezial: Flutlicht, einmal rundum'), figuren: ['lampe_bogen'] },
+    { text: TX('Die 12 Stamm-Waffen haben jetzt 5 Stufen, und jede Stufe macht sie klar stärker'), wohin: 'spielen' },
+    { text: TX('Auf Stufe 5 entwickelt sich die Waffe: neue Form, neuer Angriff, zum Beispiel Schmiedesturm, Vielfrass oder Sternenhagel'), wohin: 'spielen' },
+    { text: TX('Waffen, die du ausbaust, kommen öfter in die Auswahl'), wohin: 'spielen' },
+    { text: TX('Neues Item: Schlaues Buch. +20 % XP je Stufe, bei Stufe 5 doppelt so viel XP'), wohin: 'spielen' },
+    { text: TX('Münzen: kein versteckter Abzug mehr. Was du einsammelst, bekommst du. In frühen Welten fallen dafür weniger Münzen'), wohin: 'spielen' },
+  ] },
+  { v: '6.04.2', datum: '24.12.2026', punkte: [
+    { text: TX('Trupp Vier: Das MG schiesst jetzt pausenlos, dazu fliegen Dynamit, Durchschüsse und Pakete, egal wo die Gegner stehen'), figuren: ['arm_trupp'] },
+    { text: TX('Neu: Vier für alle! Alle 11 Sekunden feuern alle vier 3 Sekunden lang viel schneller'), figuren: ['arm_trupp'] },
+    { text: TX('Trias-Zwillinge: Sie tauschen von selbst alle paar Sekunden die Seite, jeder gefärbte Gegner wird zerschnitten, auch oben und unten'), figuren: ['cyb_duo'] },
+    { text: TX('Schadenszahlen über allen Gegnern, auch bei Eliten und Bossen. Ausschalten in der Pause'), wohin: 'spielen' },
+    { text: TX('Waffenkiste: Du wählst jetzt aus zwei Waffen oder lässt sie aus'), wohin: 'spielen' },
+    { text: TX('Götterkiste: Auslassen geht immer, so bleibt ein Platz frei'), wohin: 'spielen' },
+  ] },
+  { v: '6.04.1', datum: '24.12.2026', punkte: [
+    { text: TX('Schwierigkeit neu eingestellt: Gegner in allen Welten stärker, weil Kombos, Rage und Teams dich stärker machen'), wohin: 'spielen' },
+    { text: TX('Rage etwas schwächer'), figuren: ['loewe_evil'] },
+    { text: TX('Team-Fenster passt jetzt auch auf sehr schmale Handys'), wohin: 'spielen' },
+  ] },
+  { v: '6.04', datum: '24.12.2026', punkte: [
+    { text: TX('Kombos: 105 statt 55 Paare, mit Zeichen in der Kartenwahl und Liste in der Pause'), wohin: 'spielen' },
+    { text: TX('Rage-Modus für 11 Figuren: K.o. füllen eine Leiste, dann schlägt die Figur fast doppelt so schnell'), wohin: 'spielen' },
+    { text: TX('Neues Item Beutesack: +15 / +30 / +50 % Münzen am Ende der Runde'), wohin: 'spielen' },
+    { text: TX('Grosse Pakte: Gegner +10 % oder +20 %, dafür viel XP, Münzen oder Stärke'), wohin: 'spielen' },
+    { text: TX('Team Glut «Aus der Asche»: gewählte Karten zählen mit bis zu 27 % Chance doppelt'), wohin: 'spielen' },
+    { text: TX('Team Gold bringt wirklich mehr Münzen, Wachstum mehr Level'), wohin: 'spielen' },
+    { text: TX('Grosser Radius wirkt bei allen 59 Figuren, +11 % je Stufe'), wohin: 'spielen' },
+    { text: TX('«Riesig» ist neu episch: grösser, mehr Schaden und HP, dafür langsamer'), wohin: 'spielen' },
+    { text: TX('Mini-Ich ist jetzt ein Zwilling, der mitkämpft'), wohin: 'spielen' },
+    { text: TX('Glück gibt Krit, Ausweichen, bessere Drops und Gratis-Würfe'), wohin: 'spielen' },
+    { text: TX('Vier Figuren an ihre Stufe angeglichen'), figuren: ['loewe', 'affe_ninja', 'ritter', 'kolibri'] },
+  ] },
+  { v: '6.03.5', datum: '24.12.2026', punkte: [
+    { text: TX('Alle sieben Götterwaffen sind jetzt neu gezeichnet (neu: Vergissmeinnicht, Grossmaul)'), wohin: 'spielen' },
+  ] },
+  { v: '6.03.4', datum: '24.12.2026', punkte: [
+    { text: TX('Alle Upgrade-Texte nennen jetzt Zahlen statt Umschreibungen'), wohin: 'spielen' },
+    { text: TX('Lupe heisst neu «Grosser Radius»'), wohin: 'spielen' },
+    { text: TX('Wachsende Items zeigen ihren Stand am Symbol und in der Pause'), wohin: 'spielen' },
+    { text: TX('Wachsende Items: jede Stufe hebt Tempo und Deckel spürbar'), wohin: 'spielen' },
+    { text: TX('Pause mit Taste P; Upgrades antippen zeigt, was sie tun'), wohin: 'spielen' },
+    { text: TX('Account: Geschenk-Code einlösen'), wohin: 'spielen' },
+    { text: TX('Smokey: Der Faden-Kreis schliesst viel leichter'), wohin: 'spielen' },
+    { text: TX('Trias-Zwillinge: neue Schau und Doppelschläge in der Arena'), wohin: 'spielen' },
+    { text: TX('Fünf Götterwaffen neu gezeichnet, mit Auftritt je Stufe'), wohin: 'spielen' },
+    { text: TX('Smokey: Goldlinie zeigt, wo der Kreis zugeht'), wohin: 'spielen' },
+  ] },
+  { v: '6.03.3', datum: '24.12.2026', punkte: [
+    { text: TX('Spielstand einfügen lädt wieder den eingefügten Stand'), wohin: 'spielen' },
+  ] },
+  { v: '6.03.2', datum: '24.12.2026', punkte: [
+    { text: TX('Team: Übersicht aller Traits und was sie bringen'), wohin: 'spielen' },
+    { text: TX('Team-Filter: mehrere Traits, umschaltbar Und/Oder'), wohin: 'spielen' },
+    { text: TX('Trait-Texte sagen klar, was sie bewirken'), wohin: 'spielen' },
+    { text: TX('Schadensliste in der Pause und nach der Runde'), wohin: 'spielen' },
+    { text: TX('Schalter: Schadenszahlen an/aus, genau oder kurz (2.5k)'), wohin: 'spielen' },
+    { text: TX('Am Wellenende fliegen alle Münzen zu dir'), wohin: 'spielen' },
+    { text: TX('Grubenwurm trifft nicht mehr aus der Ferne'), wohin: 'spielen' },
+  ] },
+  { v: '6.03.1', datum: '24.12.2026', punkte: [
+    { text: TX('Polfeld schadet jetzt dauernd, nicht nur beim Stoss'), wohin: 'spielen' },
+    { text: TX('Figurenwahl: sortieren nach Seltenheit, Level, Angriff, HP'), wohin: 'spielen' },
+    { text: TX('Neue Figuren tragen ein «NEU», bis du sie antippst'), wohin: 'spielen' },
+    { text: TX('Titanzange der Mech-Krabbe neu gezeichnet'), wohin: 'spielen' },
+    { text: TX('Götterkiste: glattes Licht statt Klötzen'), wohin: 'spielen' },
+    { text: TX('Einstellungen am PC: Knöpfe bleiben im Kasten'), wohin: 'spielen' },
+    { text: TX('Sammlung am Handy: Figur klappt beim Rollen ein'), wohin: 'sammlung' },
+    { text: TX('Lupe: neues Symbol, ein Ring mit Explosion'), wohin: 'spielen' },
+  ] },
+  { v: '6.03', datum: '24.12.2026', punkte: [
+    { text: TX('30 neue Gegner mit eigenen Tricks'), wohin: 'spielen' },
+    { text: TX('Acht Powerups, die in der Runde wachsen'), wohin: 'spielen' },
+    { text: TX('Eigenes Build: wähle, welche Karten kommen'), wohin: 'spielen' },
+    { text: TX('Jede Welle stärkt die Gegner anders'), wohin: 'spielen' },
+    { text: TX('Sieben Kartenbilder neu gezeichnet') },
+    { text: TX('Neuer Vorspann: Sturm statt Truhe') },
+    { text: TX('Stärke neu abgestimmt, Bosse halten länger'), wohin: 'spielen' },
+    { text: TX('Kisten-Waffen lassen sich immer ausbauen') },
+  ] },
+  { v: '6.02', datum: '24.12.2026', punkte: [
+    { text: TX('Bosse fliehen nicht mehr: sie werden wütend'), wohin: 'spielen' },
+    { text: TX('Jede Runde ein anderer Gott'), wohin: 'spielen' },
+    { text: TX('Boss-Auftritt, zweite Phase und Heilung'), wohin: 'spielen' },
+    { text: TX('Grosse Boss-Kiste: wähle ein Paket'), wohin: 'spielen' },
+    { text: TX('Sieben Götterwaffen'), wohin: 'spielen' },
+    { text: TX('Grössere Welten, wechselnde Gegner'), wohin: 'spielen' },
+    { text: TX('Ruhiger Abspann, Vollbild, Hilfe zum Start') },
+    { text: TX('Fehler weg: Ergebnis stapelt sich nicht mehr') },
+  ] },
+  { v: '6.01', datum: '24.12.2026', punkte: [
+    { text: TX('Sechs Welten mit eigenen Gegnern, Fallen und Göttern'), wohin: 'spielen' },
+    { text: TX('Nach der Riesentruhe geht es endlos weiter'), wohin: 'spielen' },
+    { text: TX('Viele neue Waffen und Items, dazu Meister-Kombos'), wohin: 'spielen' },
+    { text: TX('Neues Menü für die Kartenwahl'), wohin: 'spielen' },
+    { text: TX('5er-Team: jede Figur gibt Boni nach ihren Traits'), wohin: 'sammlung' },
+    { text: TX('Werkstatt: werde für Münzen dauerhaft stärker'), wohin: 'spielen' },
+    { text: TX('Kein Einrichten mehr: öffnen und spielen') },
+    { text: TX('Neue Quests, und fehlende Figuren kommen öfter'), wohin: 'truhe' },
+  ] },
+  { v: '5.20', datum: '23.12.2026', punkte: [
+>>>>
+
+<<<<
+spielen: TX('Zur Arena'), truhe: TX('Zu Gatcha'), fabrik: TX('Zur Fabrik'), kampf: TX('Zum Kampf')
+====
+spielen: TX('Zur Arena'), truhe: TX('Zum Gacha')
+>>>>
+
+<<<<
+TX(' Mit Waffe ist die Figur im Kampf ') + Math.round((KAMPF_WAFFE - 1) * 100) + TX('\u00a0% stärker.')
+====
+TX(' Auch in der Animation.')
+>>>>
+
+<<<<
+const armeeSatz = id => { const k = figKoepfe(id); return TX('im Kampf +') + k * FAMILIEN.armee.je + TX(' % Macht für das ganze Team') + (k > 1 ? ' (' + k + TX(' Köpfe)') : '') + TX('. In der Fabrik kein Familien-Bonus'); };
+====
+const armeeSatz = () => traitSatz('armee');
+>>>>
+
+<<<<
+TX('Es wartet bei Gatcha neben dem Kalender. Du löst es selbst ein.')
+====
+TX('Es wartet beim Gacha neben dem Kalender. Du löst es selbst ein.')
+>>>>
+
+<<<<
+TX('Ein goldenes Ticket! Es wartet bei Gatcha.')
+====
+TX('Ein goldenes Ticket! Es wartet beim Gacha.')
+>>>>
+
+<<<<
+ch: [0, null, 48, 38, 9.5, 2.5, 1], g: [2, 3, 12]
+====
+ch: [0, null, 45, 36, 12, 4, 1.5], g: [2, 3, 12]
+>>>>
+<<<<
+leben: { stufen: {}, runden: 0, w90: 0 }
+====
+leben: { stufen: {}, runden: 0, w90: 0, gott: 0, bonk: 0 }
+>>>>
